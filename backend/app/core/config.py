@@ -1,0 +1,63 @@
+"""Application configuration loaded from environment variables and VERSION file."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def read_app_version() -> str:
+    """Read the semantic milestone version from the repository VERSION file."""
+    current = Path(__file__).resolve()
+    for parent in current.parents:
+        candidate = parent / "VERSION"
+        if candidate.is_file():
+            return candidate.read_text(encoding="utf-8").strip()
+    return "1.0.0-m0"
+
+
+def _find_env_file() -> str | None:
+    """Locate .env in the backend or repository root if present."""
+    current = Path(__file__).resolve()
+    for parent in current.parents:
+        candidate = parent / ".env"
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+class Settings(BaseSettings):
+    """Typed application settings backed by environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=_find_env_file(),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_name: str = "Vyntara Enterprise Intelligence Platform"
+    app_env: str = "development"
+    app_debug: bool = True
+    app_version: str = Field(default_factory=read_app_version)
+    release_line: str = "1.0"
+    api_v1_prefix: str = "/api/v1"
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+
+    secret_key: str = "dev-only-change-before-production"
+
+    database_url: str = (
+        "postgresql+psycopg://vyntara:vyntara_dev_password@localhost:5432/vyntara"
+    )
+    db_pool_pre_ping: bool = True
+    db_echo: bool = False
+
+    redis_url: str = "redis://localhost:6379/0"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a cached Settings instance for dependency injection and module use."""
+    return Settings()
+

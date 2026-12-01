@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to the **Vyntara Enterprise Intelligence Platform (v1.0)** are documented in this file.
+
+The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during initial build milestones toward the `1.0.0` production release:
+- `1.0.0-m0` — Milestone 0: Project Foundation
+- `1.0.0-m1` — Milestone 1: Authentication & Multi-Tenancy
+- `1.0.0-m2` — Milestone 2: Centralized Data Hub
+- `1.0.0-m3` — Milestone 3: Chat Foundation
+- `1.0.0-m4` — Milestone 4: Document Intelligence (RAG)
+- `1.0.0-m5` — Milestone 5: Structured Data Intelligence (DuckDB / SQL)
+- `1.0.0-m6` — Milestone 6: Root-Cause Investigation Engine
+- `1.0.0-m7` — Milestone 7: Recommendation Engine & Reports
+- `1.0.0-m8` — Milestone 8: External Integrations & Sync
+- `1.0.0` — Milestone 9: Production Readiness & v1.0 Release
+
+---
+
+## [1.0.0-m0] - 2026-12-02
+
+### Added
+- Initialized Git repository on `main` with `VERSION` tracking and SemVer milestone conventions.
+- Configured `docker-compose.yml` with PostgreSQL (`pgvector/pgvector:pg16`), Redis (`redis:7-alpine`), and service profiles for backend and frontend.
+- Built FastAPI modular monolith skeleton (`backend/app/`) with configuration management, structured logging, database session lifecycle, exception handlers, and `/api/v1/health` + `/api/v1/version` endpoints.
+- Configured Alembic database migration framework (`backend/app/migrations/`).
+- Scaffolded Next.js (TypeScript, React, Tailwind CSS) frontend application (`frontend/`) with platform status & architecture foundation page.
+- Added foundational documentation in `docs/`.
+
