@@ -1,6 +1,7 @@
 """Celery application configured with Redis broker and result backend."""
 
 from celery import Celery
+from celery.schedules import crontab
 
 from app.core.config import get_settings
 
@@ -10,7 +11,7 @@ celery_app = Celery(
     "vyntara_workers",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["app.workers.ingestion_tasks"],
+    include=["app.workers.ingestion_tasks", "app.workers.sync_tasks"],
 )
 
 celery_app.conf.update(
@@ -20,4 +21,10 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     task_track_started=True,
+    beat_schedule={
+        "sync-due-external-sources-every-15m": {
+            "task": "vyntara.sync_due_external_sources",
+            "schedule": crontab(minute="*/15"),
+        }
+    },
 )

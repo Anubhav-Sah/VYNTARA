@@ -89,6 +89,10 @@ class Settings(BaseSettings):
     analytics_max_rows: int = 200
     analytics_memory_limit: str = "256MB"
 
+    allow_private_connector_urls: bool = False
+    connector_timeout_seconds: float = 15.0
+    connector_max_rows: int = 50000
+
 
 @lru_cache
 def get_settings() -> Settings:

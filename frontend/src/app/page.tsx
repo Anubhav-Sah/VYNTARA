@@ -10,6 +10,7 @@ const MILESTONE_STATUS = [
   { id: "M5", name: "Structured Data Analytics", state: "Completed" },
   { id: "M6", name: "Root-Cause Investigation", state: "Completed" },
   { id: "M7", name: "Recommendation Engine & Reports", state: "Completed" },
+  { id: "M8", name: "External Integrations", state: "Completed" },
 ];
 
 export default function HomePage() {

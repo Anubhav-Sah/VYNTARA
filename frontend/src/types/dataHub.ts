@@ -9,6 +9,9 @@ export interface DataSource {
   status: DataSourceStatus;
   description: string | null;
   last_synced_at: string | null;
+  sync_interval_minutes: number | null;
+  last_sync_error: string | null;
+  connector_summary: Record<string, unknown>;
   created_at: string;
   updated_at: string;
   asset_count: number;

@@ -12,8 +12,8 @@
 | Milestone 5 | Structured Data Intelligence | `1.0.0-m5` | Completed |
 | Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Completed |
 | Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Completed |
-| Milestone 8 | External Integrations | `1.0.0-m8` | Next |
-| Milestone 9 | Production Readiness & Release | `1.0.0` | Pending |
+| Milestone 8 | External Integrations | `1.0.0-m8` | Completed |
+| Milestone 9 | Production Readiness & Release | `1.0.0` | Next |
 
 ## Completed Tasks (Milestone 0 — `1.0.0-m0`)
 - Initialized Git repository on `main`, `VERSION`, `CHANGELOG.md`, `docker-compose.yml`, FastAPI skeleton, Alembic, Next.js foundation, and docs.
@@ -59,3 +59,10 @@
 - Created `recommendations` and `reports` tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0006`.
 - Built evidence-backed recommendation generator, status lifecycle, and Markdown report compiler.
 - Added `/api/v1/analyses/{id}/recommendations`, `/api/v1/recommendations/*`, `/api/v1/reports/*`, and Next.js `/recommendations` & `/reports` pages.
+
+## Completed Tasks (Milestone 8 — `1.0.0-m8`)
+- Extended `data_sources` with `sync_interval_minutes` and `last_sync_error` via Alembic revision `20261202_0007`.
+- Implemented SSRF-safe `RestAPIConnector` and read-only `SQLDatabaseConnector` converting external payloads into versioned private Parquet datasets (`Dataset`).
+- Added `POST /api/v1/data-sources/{id}/sync`, secret-free `connector_summary` redaction, scrubbed `last_sync_error` tracking, and RLS-per-org Celery Beat periodic sync (`app/workers/sync_tasks.py`).
+- Updated `/data-hub` UI for REST API / SQL Database connector creation, redacted target summaries, schedule intervals, error badges, and `Sync Now`.
+- Added integration and security tests (`tests/test_external_connectors.py`) covering SSRF blocking, read-only SQL enforcement, versioning, secret redaction, scheduled Beat cycles, RBAC, and cross-tenant isolation.

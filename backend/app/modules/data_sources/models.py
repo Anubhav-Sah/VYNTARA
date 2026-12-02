@@ -49,7 +49,9 @@ class DataSource(TimestampMixin, Base):
     )
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     config_json: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
+    sync_interval_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_sync_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     assets = relationship("DataAsset", back_populates="data_source", cascade="all, delete-orphan")
 

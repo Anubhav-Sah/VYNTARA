@@ -31,6 +31,7 @@ All endpoints are prefixed with `/api/v1`. Protected routes require `Authorizati
 - `GET /api/v1/data-sources/{data_source_id}` (`200`) — Retrieve source details, uploaded assets, and recent jobs (membership + RLS verified).
 - `DELETE /api/v1/data-sources/{data_source_id}` (`204`) — Delete source and purge its private storage artifacts.
 - `POST /api/v1/data-sources/{data_source_id}/upload` (`201`) — Upload CSV, XLSX, XLS, PDF, DOCX, or TXT; validates extension/size, deduplicates by SHA-256, stores privately, and dispatches Celery ingestion.
+- `POST /api/v1/data-sources/{data_source_id}/sync` (`200`) — Trigger immediate read-only external synchronization for `rest_api` or `sql_database` sources (`sources:connect` permission), writing a new versioned Parquet `Dataset` and returning secret-redacted error/status metadata on failure.
 - `GET /api/v1/datasets?organization_id=...` (`200`) — List structured datasets for the organization or user memberships.
 - `GET /api/v1/datasets/{dataset_id}/schema` (`200`) — Inspect column schema (`columns`) and `quality_report`.
 - `GET /api/v1/datasets/{dataset_id}/preview?limit=25` (`200`) — Read bounded rows (`1..100`) from versioned private Parquet storage.
@@ -70,8 +71,9 @@ All endpoints are prefixed with `/api/v1`. Protected routes require `Authorizati
 - `POST /api/v1/reports` (`201`) — Compile and persist a Markdown report (requires `reports:generate`).
 - `GET /api/v1/reports?organization_id=...` (`200`) and `GET /api/v1/reports/{report_id}` (`200`) — List and fetch reports.
 
-## Planned Endpoint Groups (Milestone 8)
-- `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2 & 5)
+## Implemented Endpoint Groups (Milestones 2–8)
+- `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2, 5 & 8)
 - `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (Milestone 3)
 - `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestones 4–6)
 - `/api/v1/recommendations/*`, `/api/v1/reports/*` (Milestone 7)
+- Planned (Milestone 9): `audit_logs` & production readiness hardening.

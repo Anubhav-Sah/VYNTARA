@@ -7,6 +7,7 @@
 - **`20261202_0004`**: Milestone 4 Document Intelligence (`document_chunks` with `pgvector` `VECTOR(384)`, HNSW index, and `FORCE ROW LEVEL SECURITY`).
 - **`20261202_0005`**: Milestone 6 Root-Cause Investigations (`analyses`, `analysis_evidence`) with `FORCE ROW LEVEL SECURITY`.
 - **`20261202_0006`**: Milestone 7 Recommendations & Reports (`recommendations`, `reports`) with `FORCE ROW LEVEL SECURITY`.
+- **`20261202_0007`**: Milestone 8 External Integrations (`data_sources.sync_interval_minutes`, `data_sources.last_sync_error`).
 
 ## Implemented Tables (Milestone 1)
 
@@ -67,8 +68,8 @@
 - **`conversations`**: Organization-scoped conversations (`organization_id`, `created_by`, `title`, `is_shared`, timestamps).
 - **`messages`**: Persisted turn history (`organization_id`, `conversation_id`, `user_id`, `role`, `content`, `metadata_json`, timestamps).
 
-## Implemented Data Hub Tables (Milestone 2 — RLS Enforced)
-- **`data_sources`**: Organization-scoped file upload or external connector sources (`source_type`, `status`, `config_json`, `last_synced_at`).
+## Implemented Data Hub Tables (Milestones 2 & 8 — RLS Enforced)
+- **`data_sources`**: Organization-scoped file upload or external connector sources (`source_type`, `status`, `config_json`, `sync_interval_minutes`, `last_synced_at`, `last_sync_error`).
 - **`data_assets`**: Uploaded/synced file metadata (`original_filename`, `file_type`, `asset_kind`, `file_size_bytes`, `checksum_sha256`, `storage_key`, `extracted_text_key`, `version`, `metadata_json`).
 - **`ingestion_jobs`**: Asynchronous job lifecycle (`queued`, `processing`, `validating`, `indexing`, `completed`, `failed`, `cancelled`), `celery_task_id`, `error_message`, `quality_report`.
 - **`datasets`**: Structured dataset metadata (`table_name`, `version`, `parquet_key`, `row_count`, `column_count`, `schema_json`, `quality_report`).

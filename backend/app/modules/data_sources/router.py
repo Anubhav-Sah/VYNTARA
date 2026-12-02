@@ -103,3 +103,20 @@ async def upload_data_source_file(
         db, data_source_id, current_user, Permission.DATA_UPLOAD
     )
     return await service.upload_file_to_source(db, source, tenant, file)
+
+
+@data_sources_router.post(
+    "/{data_source_id}/sync",
+    response_model=UploadAssetResponse,
+    status_code=status.HTTP_200_OK,
+)
+def sync_data_source_endpoint(
+    data_source_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UploadAssetResponse:
+    """Synchronize an external SQL or REST API data source into a versioned Parquet dataset."""
+    source, tenant = service.resolve_data_source_tenant(
+        db, data_source_id, current_user, Permission.SOURCES_CONNECT
+    )
+    return service.sync_data_source(db, source, tenant)

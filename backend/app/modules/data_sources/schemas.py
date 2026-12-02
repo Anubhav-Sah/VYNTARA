@@ -15,6 +15,8 @@ class DataSourceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=255)
     source_type: DataSourceType = DataSourceType.FILE_UPLOAD
     description: str | None = Field(default=None, max_length=1000)
+    config_json: dict[str, Any] = Field(default_factory=dict)
+    sync_interval_minutes: int | None = Field(default=None, ge=5, le=10080)
 
 
 class IngestionJobResponse(BaseModel):
@@ -68,6 +70,9 @@ class DataSourceResponse(BaseModel):
     status: DataSourceStatus
     description: str | None
     last_synced_at: datetime | None
+    sync_interval_minutes: int | None = None
+    last_sync_error: str | None = None
+    connector_summary: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
     asset_count: int = 0

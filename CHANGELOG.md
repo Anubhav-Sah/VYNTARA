@@ -16,6 +16,17 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m8] - 2026-12-02
+
+### Added
+- Extended `data_sources` with `sync_interval_minutes` and `last_sync_error` via Alembic revision `20261202_0007`.
+- Built SSRF-guarded external connector framework (`app/infrastructure/connectors/`): `RestAPIConnector` (blocks private/loopback/metadata IPs & redirects, 20 MB cap, `records_path` extraction, `pd.json_normalize`) and read-only `SQLDatabaseConnector` (`sqlglot` single-`SELECT` AST guard, bounded row fetch).
+- Added secret-free `connector_summary` redaction (`redact_connector_config`) and error scrubbing so API responses never expose raw `auth_token` or `connection_url` credentials.
+- Added `POST /api/v1/data-sources/{data_source_id}/sync` (`Permission.SOURCES_CONNECT`), converting external sync payloads into versioned private Parquet datasets (`Dataset`) with `last_synced_at` and `last_sync_error` tracking.
+- Added `app/workers/sync_tasks.py` (`vyntara.sync_external_source`, `vyntara.sync_due_external_sources`) with RLS-per-org tenant scanning and a 15-minute Celery Beat schedule.
+- Updated Data Hub UI (`/data-hub`) with REST API and SQL Database connector creation, redacted target summaries, schedule interval display, error badges, and `Sync Now` action.
+- Added `tests/test_external_connectors.py` covering SSRF blocking, read-only SQL enforcement, REST & SQL sync versioning, secret redaction, scheduled Beat cycles, RBAC, and cross-tenant isolation.
+
 ## [1.0.0-m7] - 2026-12-02
 
 ### Added

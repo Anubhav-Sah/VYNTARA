@@ -1,6 +1,8 @@
-"""Data source management, secure upload handling, and ingestion job tracking."""
+"""Data source management, secure upload handling, external sync, and ingestion tracking."""
 
+from datetime import datetime, timezone
 import hashlib
+import logging
 import uuid
 
 from fastapi import UploadFile
@@ -11,9 +13,19 @@ from app.api.dependencies import TenantContext, get_tenant_context
 from app.core.config import get_settings
 from app.core.database import set_rls_context
 from app.core.exceptions import AppError, ForbiddenError, NotFoundError
+from app.infrastructure.connectors import (
+    ConnectorError,
+    get_connector,
+    redact_connector_config,
+)
 from app.infrastructure.storage import get_storage_backend
 from app.modules.auth.models import User
-from app.modules.data_sources.models import DataAsset, DataSource, DataSourceType
+from app.modules.data_sources.models import (
+    DataAsset,
+    DataSource,
+    DataSourceStatus,
+    DataSourceType,
+)
 from app.modules.data_sources.schemas import (
     DataAssetResponse,
     DataSourceCreate,
@@ -24,20 +36,31 @@ from app.modules.data_sources.schemas import (
 )
 from app.modules.datasets.models import Dataset
 from app.modules.ingestion.models import IngestionJob, IngestionStatus
-from app.modules.ingestion.parsers import detect_file_type, sanitize_filename
+from app.modules.ingestion.parsers import (
+    analyze_and_export_parquet,
+    detect_file_type,
+    sanitize_filename,
+    sanitize_table_name,
+)
 from app.modules.members.permissions import Permission
 from app.workers.ingestion_tasks import dispatch_ingestion_job
 
+logger = logging.getLogger(__name__)
+
 
 def _to_source_response(source: DataSource, asset_count: int = 0) -> DataSourceResponse:
+    source_type = DataSourceType(source.source_type)
     return DataSourceResponse(
         id=source.id,
         organization_id=source.organization_id,
         name=source.name,
-        source_type=DataSourceType(source.source_type),
+        source_type=source_type,
         status=source.status,
         description=source.description,
         last_synced_at=source.last_synced_at,
+        sync_interval_minutes=source.sync_interval_minutes,
+        last_sync_error=source.last_sync_error,
+        connector_summary=redact_connector_config(source_type, source.config_json or {}),
         created_at=source.created_at,
         updated_at=source.updated_at,
         asset_count=asset_count,
@@ -80,12 +103,22 @@ def create_data_source(
             code="insufficient_permissions",
         )
 
+    config_json: dict = {}
+    sync_interval: int | None = None
+    if payload.source_type != DataSourceType.FILE_UPLOAD:
+        connector = get_connector(payload.source_type)
+        connector.validate_config(payload.config_json)
+        config_json = dict(payload.config_json)
+        sync_interval = payload.sync_interval_minutes
+
     source = DataSource(
         organization_id=tenant.organization.id,
         created_by=tenant.user.id,
         name=payload.name.strip(),
         source_type=payload.source_type.value,
         description=payload.description.strip() if payload.description else None,
+        config_json=config_json,
+        sync_interval_minutes=sync_interval,
     )
     db.add(source)
     db.flush()
@@ -139,11 +172,13 @@ def delete_data_source(db: Session, source: DataSource) -> None:
 
     keys_to_delete: list[str] = []
     for asset in assets:
-        keys_to_delete.append(asset.storage_key)
+        if asset.storage_key:
+            keys_to_delete.append(asset.storage_key)
         if asset.extracted_text_key:
             keys_to_delete.append(asset.extracted_text_key)
     for ds in datasets:
-        keys_to_delete.append(ds.parquet_key)
+        if ds.parquet_key:
+            keys_to_delete.append(ds.parquet_key)
 
     db.delete(source)
     db.commit()
@@ -274,3 +309,192 @@ def list_ingestion_jobs(db: Session, tenant: TenantContext) -> list[IngestionJob
         .limit(50)
     ).all()
     return [IngestionJobResponse.model_validate(j) for j in jobs]
+
+
+def _redact_error_secrets(message: str, config: dict) -> str:
+    """Scrub secret config values before persisting or returning sync error text."""
+    redacted = message
+    for secret_key in ("auth_token", "connection_url"):
+        secret_val = str(config.get(secret_key) or "").strip()
+        if secret_val and secret_val in redacted:
+            redacted = redacted.replace(secret_val, "[REDACTED]")
+    return redacted[:1000]
+
+
+def run_external_sync(
+    db: Session,
+    source_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    triggered_by: uuid.UUID | None = None,
+    *,
+    raise_on_error: bool = True,
+) -> UploadAssetResponse | None:
+    """Synchronize an external SQL or REST data source into a versioned Parquet dataset."""
+    set_rls_context(db, org_id=organization_id, user_id=triggered_by)
+    source = db.scalar(
+        select(DataSource).where(
+            DataSource.id == source_id,
+            DataSource.organization_id == organization_id,
+        )
+    )
+    if source is None:
+        raise NotFoundError("Data source not found", code="data_source_not_found")
+
+    source_type = DataSourceType(source.source_type)
+    if source_type == DataSourceType.FILE_UPLOAD:
+        raise AppError(
+            "File upload sources cannot be synced externally; upload a file instead.",
+            status_code=400,
+            code="sync_not_supported",
+        )
+
+    config_snapshot = dict(source.config_json or {})
+    max_asset_ver = db.scalar(
+        select(func.max(DataAsset.version)).where(
+            DataAsset.organization_id == organization_id,
+            DataAsset.data_source_id == source.id,
+        )
+    )
+    next_asset_version = int(max_asset_ver or 0) + 1
+    safe_asset_name = f"{sanitize_table_name(source.name)}.parquet"
+    now = datetime.now(timezone.utc)
+
+    asset_id = uuid.uuid4()
+    asset = DataAsset(
+        id=asset_id,
+        organization_id=organization_id,
+        data_source_id=source.id,
+        uploaded_by=triggered_by,
+        original_filename=safe_asset_name,
+        file_type="parquet",
+        asset_kind="structured",
+        mime_type="application/vnd.apache.parquet",
+        file_size_bytes=0,
+        checksum_sha256=hashlib.sha256(b"").hexdigest(),
+        storage_key="",
+        version=next_asset_version,
+    )
+    db.add(asset)
+    db.flush()
+
+    job_id = uuid.uuid4()
+    job = IngestionJob(
+        id=job_id,
+        organization_id=organization_id,
+        data_source_id=source.id,
+        data_asset_id=asset.id,
+        status=IngestionStatus.PROCESSING.value,
+        started_at=now,
+    )
+    db.add(job)
+    source.status = DataSourceStatus.SYNCING.value
+    db.commit()
+
+    storage = get_storage_backend()
+    try:
+        set_rls_context(db, org_id=organization_id, user_id=triggered_by)
+        source = db.scalar(select(DataSource).where(DataSource.id == source_id))
+        asset = db.scalar(select(DataAsset).where(DataAsset.id == asset_id))
+        job = db.scalar(select(IngestionJob).where(IngestionJob.id == job_id))
+        assert source is not None and asset is not None and job is not None
+
+        connector = get_connector(source_type)
+        result = connector.fetch_dataframe(source.config_json or {})
+
+        job.status = IngestionStatus.VALIDATING.value
+        db.flush()
+
+        parquet_bytes, schema_json, quality_report = analyze_and_export_parquet(result.dataframe)
+        checksum = hashlib.sha256(parquet_bytes).hexdigest()
+
+        table_name = sanitize_table_name(source.name)
+        max_ds_ver = db.scalar(
+            select(func.max(Dataset.version)).where(
+                Dataset.organization_id == organization_id,
+                Dataset.table_name == table_name,
+            )
+        )
+        next_ds_version = int(max_ds_ver or 0) + 1
+        dataset_id = uuid.uuid4()
+        parquet_key = f"orgs/{organization_id}/datasets/{dataset_id}/v{next_ds_version}.parquet"
+        storage.save_bytes(parquet_key, parquet_bytes)
+
+        asset.file_size_bytes = len(parquet_bytes)
+        asset.checksum_sha256 = checksum
+        asset.storage_key = parquet_key
+        asset.metadata_json = result.metadata
+
+        dataset = Dataset(
+            id=dataset_id,
+            organization_id=organization_id,
+            data_source_id=source.id,
+            data_asset_id=asset.id,
+            name=source.name,
+            table_name=table_name,
+            version=next_ds_version,
+            parquet_key=parquet_key,
+            row_count=quality_report["row_count"],
+            column_count=quality_report["column_count"],
+            schema_json=schema_json,
+            quality_report=quality_report,
+        )
+        db.add(dataset)
+
+        completed_at = datetime.now(timezone.utc)
+        job.status = IngestionStatus.COMPLETED.value
+        job.quality_report = quality_report
+        job.completed_at = completed_at
+        job.error_message = None
+
+        source.status = DataSourceStatus.ACTIVE.value
+        source.last_synced_at = completed_at
+        source.last_sync_error = None
+        db.flush()
+
+        response = UploadAssetResponse(
+            asset=DataAssetResponse.model_validate(asset),
+            job=IngestionJobResponse.model_validate(job),
+            deduplicated=False,
+        )
+        db.commit()
+        return response
+    except Exception as exc:
+        logger.exception("External sync failed for data source %s", source_id)
+        db.rollback()
+        set_rls_context(db, org_id=organization_id, user_id=triggered_by)
+        failed_source = db.scalar(select(DataSource).where(DataSource.id == source_id))
+        failed_job = db.scalar(select(IngestionJob).where(IngestionJob.id == job_id))
+        safe_message = _redact_error_secrets(str(exc), config_snapshot)
+        failed_at = datetime.now(timezone.utc)
+
+        if failed_job is not None:
+            failed_job.status = IngestionStatus.FAILED.value
+            failed_job.error_message = safe_message
+            failed_job.completed_at = failed_at
+        if failed_source is not None:
+            failed_source.status = DataSourceStatus.ERROR.value
+            failed_source.last_sync_error = safe_message
+        db.commit()
+
+        if raise_on_error:
+            if isinstance(exc, AppError):
+                raise
+            raise ConnectorError(f"External sync failed: {safe_message}", code="external_sync_failed") from exc
+        return None
+
+
+def sync_data_source(
+    db: Session,
+    source: DataSource,
+    tenant: TenantContext,
+) -> UploadAssetResponse:
+    """Trigger immediate synchronization for an organization's external data source."""
+    result = run_external_sync(
+        db,
+        source.id,
+        tenant.organization.id,
+        triggered_by=tenant.user.id,
+        raise_on_error=True,
+    )
+    assert result is not None
+    return result
