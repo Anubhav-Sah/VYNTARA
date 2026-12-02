@@ -16,6 +16,16 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m5] - 2026-12-02
+
+### Added
+- Built `schema_discovery.py` to resolve latest versioned Parquet datasets per organization for NL2SQL context.
+- Implemented `sqlglot` AST SQL validator (`sql_validator.py`) enforcing single-statement read-only `SELECT`, table whitelisting, cross-schema rejection, forbidden DuckDB file/network/system function blocking, and `LIMIT` clamping.
+- Built isolated in-memory DuckDB executor (`duckdb_executor.py`) registering tenant Arrow tables, locking external access (`enable_external_access = false`, `lock_configuration = true`), enforcing memory & query timeouts, normalizing non-finite numbers, and inferring chart specs.
+- Implemented NL2SQL (`nl2sql.py`) with single-turn AST validation repair, `QueryIntent` classifier (`classifier.py`), and `gather_orchestrated_evidence` (`orchestrator.py`) routing Document, Structured, and Mixed queries.
+- Added `POST /api/v1/organizations/{id}/query` endpoint and integrated verified SQL results + tables + SVG `AnalyticsChart` into `/chat` backend and Next.js UI.
+- Added SQL security injection tests, DuckDB execution accuracy tests, mixed RAG+SQL chat tests, and cross-tenant isolation tests.
+
 ## [1.0.0-m4] - 2026-12-02
 
 ### Added

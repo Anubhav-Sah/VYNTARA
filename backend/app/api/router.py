@@ -17,6 +17,7 @@ from app.modules.chat.router import (
 from app.modules.data_sources.router import data_sources_router, org_data_sources_router
 from app.modules.datasets.router import datasets_router
 from app.modules.documents.router import documents_router
+from app.modules.intelligence.router import intelligence_router
 from app.modules.members.router import members_router
 from app.modules.organizations.router import organizations_router
 
@@ -29,6 +30,7 @@ api_router.include_router(org_data_sources_router)
 api_router.include_router(data_sources_router)
 api_router.include_router(datasets_router)
 api_router.include_router(documents_router)
+api_router.include_router(intelligence_router)
 api_router.include_router(org_conversations_router)
 api_router.include_router(conversations_router)
 api_router.include_router(llm_router)

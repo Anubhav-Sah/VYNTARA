@@ -14,7 +14,7 @@ from app.core.exceptions import ForbiddenError, NotFoundError
 from app.infrastructure.embeddings import EmbeddingProvider
 from app.infrastructure.llm import LLMMessage, LLMProvider, LLMProviderError
 from app.modules.auth.models import User
-from app.modules.chat.context_builder import build_citations, build_conversation_context
+from app.modules.chat.context_builder import build_conversation_context
 from app.modules.chat.models import Conversation, Message, MessageRole
 from app.modules.chat.schemas import (
     ConversationCreate,
@@ -23,7 +23,7 @@ from app.modules.chat.schemas import (
     MessageResponse,
     SendMessageResponse,
 )
-from app.modules.documents.service import has_indexed_documents, search_documents
+from app.modules.intelligence.orchestrator import gather_orchestrated_evidence
 from app.modules.members.permissions import Permission
 
 
@@ -133,35 +133,33 @@ def list_messages(db: Session, conversation: Conversation) -> list[MessageRespon
     return [MessageResponse.model_validate(m) for m in msgs]
 
 
-def _persist_user_turn(
+async def _persist_user_turn(
     db: Session,
     *,
     conversation: Conversation,
     tenant: TenantContext,
     content: str,
+    llm_provider: LLMProvider,
     embedding_provider: EmbeddingProvider | None = None,
-) -> tuple[MessageResponse, list[LLMMessage], list[dict]]:
-    """Retrieve grounded RAG evidence, build context, persist user message, and commit."""
-    has_docs = has_indexed_documents(db, tenant.organization.id)
-    retrieved_chunks = (
-        search_documents(
-            db,
-            organization_id=tenant.organization.id,
-            query=content,
-            embedding_provider=embedding_provider,
-        )
-        if has_docs
-        else []
+) -> tuple[MessageResponse, list[LLMMessage], dict]:
+    """Run orchestrated RAG/SQL retrieval, build context, persist user message, and commit."""
+    evidence = await gather_orchestrated_evidence(
+        db,
+        organization_id=tenant.organization.id,
+        question=content,
+        llm_provider=llm_provider,
+        embedding_provider=embedding_provider,
     )
-    citations = [c.model_dump(mode="json") for c in build_citations(retrieved_chunks)]
 
     llm_messages = build_conversation_context(
         db,
         organization=tenant.organization,
         conversation_id=conversation.id,
         latest_user_prompt=content,
-        retrieved_chunks=retrieved_chunks,
-        has_indexed_docs=has_docs,
+        retrieved_chunks=evidence.retrieved_chunks,
+        has_indexed_docs=evidence.has_indexed_docs,
+        analytics=evidence.analytics,
+        analytics_error=evidence.analytics_error,
     )
 
     user_msg = Message(
@@ -180,7 +178,16 @@ def _persist_user_turn(
 
     user_dto = MessageResponse.model_validate(user_msg)
     db.commit()
-    return user_dto, llm_messages, citations
+
+    assistant_extra_meta = {
+        "intent": evidence.intent.value,
+        "citations": evidence.citations,
+        "analytics": evidence.analytics,
+    }
+    if evidence.analytics_error:
+        assistant_extra_meta["analytics_error"] = evidence.analytics_error
+
+    return user_dto, llm_messages, assistant_extra_meta
 
 
 async def send_message(
@@ -192,17 +199,18 @@ async def send_message(
     llm_provider: LLMProvider,
     embedding_provider: EmbeddingProvider | None = None,
 ) -> SendMessageResponse:
-    """Persist user message, invoke LLM adapter with RAG citations, and persist reply."""
+    """Persist user message, invoke LLM adapter with RAG/SQL evidence, and persist reply."""
     clean_content = content.strip()
     org_id = tenant.organization.id
     conv_id = conversation.id
     user_id = tenant.user.id
 
-    user_dto, llm_messages, citations = _persist_user_turn(
+    user_dto, llm_messages, extra_meta = await _persist_user_turn(
         db,
         conversation=conversation,
         tenant=tenant,
         content=clean_content,
+        llm_provider=llm_provider,
         embedding_provider=embedding_provider,
     )
 
@@ -220,7 +228,7 @@ async def send_message(
             "provider": response.provider,
             "model": response.model,
             "usage": response.usage,
-            "citations": citations,
+            **extra_meta,
         },
     )
     db.add(assistant_msg)
@@ -233,27 +241,29 @@ async def send_message(
     return SendMessageResponse(user_message=user_dto, assistant_message=assistant_dto)
 
 
-def prepare_stream_turn(
+async def prepare_stream_turn(
     db: Session,
     *,
     conversation: Conversation,
     tenant: TenantContext,
     content: str,
+    llm_provider: LLMProvider,
     embedding_provider: EmbeddingProvider | None = None,
-) -> tuple[MessageResponse, list[LLMMessage], list[dict], uuid.UUID, uuid.UUID, uuid.UUID]:
-    """Persist the user turn and retrieve RAG citations before opening an SSE stream."""
+) -> tuple[MessageResponse, list[LLMMessage], dict, uuid.UUID, uuid.UUID, uuid.UUID]:
+    """Persist the user turn and retrieve RAG/SQL evidence before opening an SSE stream."""
     clean_content = content.strip()
-    user_dto, llm_messages, citations = _persist_user_turn(
+    user_dto, llm_messages, extra_meta = await _persist_user_turn(
         db,
         conversation=conversation,
         tenant=tenant,
         content=clean_content,
+        llm_provider=llm_provider,
         embedding_provider=embedding_provider,
     )
     return (
         user_dto,
         llm_messages,
-        citations,
+        extra_meta,
         tenant.organization.id,
         conversation.id,
         tenant.user.id,
@@ -264,7 +274,7 @@ async def stream_assistant_sse(
     *,
     user_dto: MessageResponse,
     llm_messages: list[LLMMessage],
-    citations: list[dict],
+    extra_meta: dict,
     organization_id: uuid.UUID,
     conversation_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -298,7 +308,7 @@ async def stream_assistant_sse(
             metadata_json={
                 "provider": llm_provider.provider_name,
                 "model": llm_provider.model_name,
-                "citations": citations,
+                **extra_meta,
             },
         )
         db.add(assistant_msg)

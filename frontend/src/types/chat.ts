@@ -10,6 +10,28 @@ export interface CitationReference {
   excerpt: string;
 }
 
+export interface AnalyticsChartSpec {
+  chart_type: "bar" | "line";
+  x_key: string;
+  y_keys: string[];
+  title: string;
+}
+
+export interface AnalyticsPayload {
+  executed_sql: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  row_count: number;
+  datasets_used: Array<{
+    dataset_id: string;
+    name: string;
+    table_name: string;
+    version: number;
+  }>;
+  chart_spec: AnalyticsChartSpec | null;
+  warnings: string[];
+}
+
 export interface Conversation {
   id: string;
   organization_id: string;
@@ -30,7 +52,10 @@ export interface ChatMessage {
   metadata_json: {
     provider?: string;
     model?: string;
+    intent?: string;
     citations?: CitationReference[];
+    analytics?: AnalyticsPayload | null;
+    analytics_error?: string;
     [key: string]: unknown;
   };
   created_at: string;

@@ -1,4 +1,6 @@
-"""Builds bounded, organization-aware LLM message context with RAG evidence."""
+"""Builds bounded, organization-aware LLM message context with RAG and SQL evidence."""
+
+import json
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -34,6 +36,69 @@ def build_citations(chunks: list[RetrievedChunkResponse]) -> list[CitationRefere
     return citations
 
 
+def format_rag_evidence(
+    retrieved_chunks: list[RetrievedChunkResponse] | None,
+    *,
+    has_indexed_docs: bool = False,
+) -> str:
+    """Format retrieved document passages or insufficient-evidence instructions."""
+    if retrieved_chunks:
+        passages: list[str] = []
+        for idx, chunk in enumerate(retrieved_chunks, start=1):
+            page_label = f", page {chunk.page_number}" if chunk.page_number else ""
+            passages.append(
+                f"[{idx}] Source: {chunk.filename}{page_label} (score: {chunk.rerank_score:.2f})\n"
+                f"{chunk.content}"
+            )
+        return (
+            "\n\nRetrieved Company Document Evidence:\n"
+            + "\n\n".join(passages)
+            + "\n\nDocument grounding rules:\n"
+            "- Cite supporting passages inline like [1], [2].\n"
+            "- If passages lack enough evidence, state clearly what is missing."
+        )
+    if has_indexed_docs:
+        return (
+            "\n\nDocument Retrieval Status:\n"
+            "- Semantic search across indexed documents found no passages meeting the relevance threshold.\n"
+            "- State clearly if document evidence is insufficient rather than fabricating."
+        )
+    return ""
+
+
+def format_analytics_evidence(
+    analytics: dict | None,
+    *,
+    analytics_error: str | None = None,
+) -> str:
+    """Format verified read-only DuckDB query results for explanation by the LLM."""
+    if analytics:
+        preview_rows = analytics.get("rows", [])[:50]
+        rows_json = json.dumps(preview_rows, default=str)
+        datasets_used = ", ".join(
+            f"{d['name']} (table `{d['table_name']}` v{d['version']})"
+            for d in analytics.get("datasets_used", [])
+        )
+        return (
+            "\n\nVerified Structured Data Query Output (Read-Only DuckDB):\n"
+            f"- Datasets queried: {datasets_used}\n"
+            f"- Executed SQL: {analytics.get('executed_sql')}\n"
+            f"- Row count returned: {analytics.get('row_count')}\n"
+            f"- Columns: {analytics.get('columns')}\n"
+            f"- Verified Rows (JSON): {rows_json}\n\n"
+            "Numerical grounding rules:\n"
+            "- Report ONLY exact verified figures from the Verified Rows above.\n"
+            "- Explain how the calculation works and note any warnings or limitations."
+        )
+    if analytics_error:
+        return (
+            "\n\nStructured Analytics Status:\n"
+            f"- Automated SQL execution could not be completed: {analytics_error}\n"
+            "- Do NOT guess or fabricate numerical figures."
+        )
+    return ""
+
+
 def build_conversation_context(
     db: Session,
     *,
@@ -42,8 +107,10 @@ def build_conversation_context(
     latest_user_prompt: str | None = None,
     retrieved_chunks: list[RetrievedChunkResponse] | None = None,
     has_indexed_docs: bool = False,
+    analytics: dict | None = None,
+    analytics_error: str | None = None,
 ) -> list[LLMMessage]:
-    """Assemble system instructions, org inventory, RAG evidence, and chat history."""
+    """Assemble system instructions, org inventory, RAG/SQL evidence, and chat history."""
     datasets = db.scalars(
         select(Dataset)
         .where(Dataset.organization_id == organization.id)
@@ -72,28 +139,8 @@ def build_conversation_context(
     if not inventory_lines:
         inventory_lines.append("- No datasets or documents have been uploaded yet.")
 
-    evidence_section = ""
-    if retrieved_chunks:
-        passages: list[str] = []
-        for idx, chunk in enumerate(retrieved_chunks, start=1):
-            page_label = f", page {chunk.page_number}" if chunk.page_number else ""
-            passages.append(
-                f"[{idx}] Source: {chunk.filename}{page_label} (score: {chunk.rerank_score:.2f})\n"
-                f"{chunk.content}"
-            )
-        evidence_section = (
-            "\n\nRetrieved Company Document Evidence:\n"
-            + "\n\n".join(passages)
-            + "\n\nGrounding rules:\n"
-            "- Base document answers strictly on the numbered evidence passages above and cite them inline like [1], [2].\n"
-            "- If the passages above do not contain enough evidence to answer the question, state clearly what is missing instead of guessing."
-        )
-    elif has_indexed_docs:
-        evidence_section = (
-            "\n\nDocument Retrieval Status:\n"
-            "- Semantic search across the organization's indexed documents found no passages meeting the relevance threshold for this query.\n"
-            "- If the user is asking about company documents, clearly state that insufficient relevant evidence was found in the uploaded documents rather than fabricating information."
-        )
+    rag_section = format_rag_evidence(retrieved_chunks, has_indexed_docs=has_indexed_docs)
+    sql_section = format_analytics_evidence(analytics, analytics_error=analytics_error)
 
     system_prompt = (
         f"You are Vyntara, the Enterprise Intelligence Assistant for '{organization.name}'.\n"
@@ -101,11 +148,11 @@ def build_conversation_context(
         "1. Never fabricate company numbers, SQL outputs, or document citations.\n"
         "2. Distinguish verified observations from hypotheses and clearly state limitations "
         "when evidence is unavailable.\n"
-        "3. Structured DuckDB SQL analytics are scheduled for Milestone 5; document RAG retrieval "
-        "is active when company documents are indexed.\n\n"
+        "3. Both Document RAG and read-only DuckDB Structured Analytics are active for indexed company data.\n\n"
         "Organization Data Hub inventory:\n"
         + "\n".join(inventory_lines)
-        + evidence_section
+        + sql_section
+        + rag_section
     )
 
     messages: list[LLMMessage] = [LLMMessage(role="system", content=system_prompt)]

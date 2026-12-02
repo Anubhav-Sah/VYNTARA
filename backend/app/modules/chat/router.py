@@ -154,11 +154,12 @@ async def stream_conversation_message(
 ) -> StreamingResponse:
     """Send a message and stream the assistant response via Server-Sent Events (SSE)."""
     conversation, tenant = service.resolve_conversation_tenant(db, conversation_id, current_user)
-    user_dto, llm_messages, citations, org_id, conv_id, user_id = service.prepare_stream_turn(
+    user_dto, llm_messages, extra_meta, org_id, conv_id, user_id = await service.prepare_stream_turn(
         db,
         conversation=conversation,
         tenant=tenant,
         content=payload.content,
+        llm_provider=llm_provider,
         embedding_provider=embedding_provider,
     )
 
@@ -166,7 +167,7 @@ async def stream_conversation_message(
         service.stream_assistant_sse(
             user_dto=user_dto,
             llm_messages=llm_messages,
-            citations=citations,
+            extra_meta=extra_meta,
             organization_id=org_id,
             conversation_id=conv_id,
             user_id=user_id,

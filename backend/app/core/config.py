@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     rag_top_k: int = 5
     rag_min_similarity: float = 0.25
 
+    analytics_query_timeout_seconds: float = 5.0
+    analytics_max_rows: int = 200
+    analytics_memory_limit: str = "256MB"
+
 
 @lru_cache
 def get_settings() -> Settings:

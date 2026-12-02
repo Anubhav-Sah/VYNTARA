@@ -9,8 +9,8 @@
 | Milestone 2 | Centralized Data Hub | `1.0.0-m2` | Completed |
 | Milestone 3 | Chat Foundation | `1.0.0-m3` | Completed |
 | Milestone 4 | Document Intelligence (RAG) | `1.0.0-m4` | Completed |
-| Milestone 5 | Structured Data Intelligence | `1.0.0-m5` | Next |
-| Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Pending |
+| Milestone 5 | Structured Data Intelligence | `1.0.0-m5` | Completed |
+| Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Next |
 | Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Pending |
 | Milestone 8 | External Integrations | `1.0.0-m8` | Pending |
 | Milestone 9 | Production Readiness & Release | `1.0.0` | Pending |
@@ -43,3 +43,9 @@
 - Created `document_chunks` table (`VECTOR(384)`, HNSW cosine index, `FORCE ROW LEVEL SECURITY`) via Alembic revision `20261202_0004`.
 - Implemented replaceable `EmbeddingProvider` (`SentenceTransformerEmbeddingProvider` for `BAAI/bge-small-en-v1.5`) and page-preserving `chunk_document_text`.
 - Integrated document chunking & vector indexing into ingestion, implemented semantic search with metadata filters + hybrid reranking, and wired citations into Chat APIs and UI.
+
+## Completed Tasks (Milestone 5 — `1.0.0-m5`)
+- Added `sqlglot` AST SQL validator blocking DML/DDL, multi-statement injection, unauthorized tables/schemas, and DuckDB file/network functions.
+- Built isolated in-memory DuckDB executor with external-access lockdown, memory/timeout limits, non-finite normalization, and chart spec inference.
+- Built NL2SQL with single-turn repair, `QueryIntent` classifier, AI orchestrator (`document | structured | mixed | general`), and `POST /api/v1/organizations/{id}/query`.
+- Rendered verified result tables, executed SQL provenance, and SVG bar/line charts (`AnalyticsChart`) in `/chat`.

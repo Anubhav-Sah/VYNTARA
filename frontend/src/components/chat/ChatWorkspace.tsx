@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { AnalyticsChart } from "@/components/charts/AnalyticsChart";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   createConversation,
@@ -367,6 +368,7 @@ export function ChatWorkspace({ organization }: ChatWorkspaceProps) {
                 const citations = Array.isArray(msg.metadata_json?.citations)
                   ? msg.metadata_json.citations
                   : [];
+                const analytics = msg.metadata_json?.analytics ?? null;
                 return (
                   <div
                     key={msg.id}
@@ -382,6 +384,72 @@ export function ChatWorkspace({ organization }: ChatWorkspaceProps) {
                       }`}
                     >
                       <div className="whitespace-pre-wrap">{msg.content}</div>
+
+                      {msg.role === "assistant" && analytics && (
+                        <div className="mt-3 space-y-2.5 border-t border-slate-200 pt-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              Verified Analytics ({analytics.row_count} rows)
+                            </p>
+                            {analytics.datasets_used.length > 0 && (
+                              <span className="font-mono text-[11px] text-slate-500">
+                                {analytics.datasets_used
+                                  .map((d) => `${d.table_name} v${d.version}`)
+                                  .join(", ")}
+                              </span>
+                            )}
+                          </div>
+
+                          {analytics.chart_spec && analytics.rows.length >= 2 && (
+                            <AnalyticsChart
+                              spec={analytics.chart_spec}
+                              rows={analytics.rows}
+                            />
+                          )}
+
+                          {analytics.rows.length > 0 && (
+                            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                              <table className="w-full text-left text-xs">
+                                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                                  <tr>
+                                    {analytics.columns.map((col) => (
+                                      <th key={col} className="px-2.5 py-1.5 font-medium">
+                                        {col}
+                                      </th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {analytics.rows.slice(0, 20).map((row, rIdx) => (
+                                    <tr key={rIdx}>
+                                      {analytics.columns.map((col) => (
+                                        <td
+                                          key={col}
+                                          className="whitespace-nowrap px-2.5 py-1.5 text-slate-700"
+                                        >
+                                          {row[col] === null || row[col] === undefined
+                                            ? "—"
+                                            : String(row[col])}
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+
+                          <details className="text-[11px] text-slate-600">
+                            <summary className="cursor-pointer font-medium text-slate-700">
+                              View executed read-only SQL
+                            </summary>
+                            <pre className="mt-1 overflow-x-auto rounded border border-slate-200 bg-white p-2 font-mono text-[11px] text-slate-800">
+                              {analytics.executed_sql}
+                            </pre>
+                          </details>
+                        </div>
+                      )}
+
                       {msg.role === "assistant" && citations.length > 0 && (
                         <div className="mt-3 border-t border-slate-200 pt-2.5">
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
