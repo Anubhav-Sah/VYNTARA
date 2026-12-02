@@ -65,11 +65,20 @@ export async function apiFetch<T>(
     }
   }
 
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      ...init,
+      headers,
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(
+      `Cannot reach backend API at ${getApiBaseUrl()}. Make sure the FastAPI server is running on port 8000.`,
+      0,
+      "network_error"
+    );
+  }
 
   if (response.status === 401 && auth && retryOnUnauthorized) {
     const refreshed = await tryRefreshSession();

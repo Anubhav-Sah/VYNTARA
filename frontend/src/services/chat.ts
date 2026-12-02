@@ -71,18 +71,27 @@ export async function streamMessage(
   callbacks: StreamCallbacks
 ): Promise<void> {
   const token = getAccessToken();
-  const response = await fetch(
-    `${getApiBaseUrl()}/conversations/${conversationId}/messages/stream`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ content }),
-      cache: "no-store",
-    }
-  );
+  let response: Response;
+  try {
+    response = await fetch(
+      `${getApiBaseUrl()}/conversations/${conversationId}/messages/stream`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ content }),
+        cache: "no-store",
+      }
+    );
+  } catch {
+    throw new ApiError(
+      `Cannot reach backend API at ${getApiBaseUrl()}. Make sure the FastAPI server is running on port 8000.`,
+      0,
+      "network_error"
+    );
+  }
 
   if (!response.ok || !response.body) {
     throw new ApiError(

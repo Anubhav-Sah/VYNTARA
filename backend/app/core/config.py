@@ -43,7 +43,9 @@ class Settings(BaseSettings):
     app_version: str = Field(default_factory=read_app_version)
     release_line: str = "1.0"
     api_v1_prefix: str = "/api/v1"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    cors_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+    )
 
     secret_key: str = "dev-only-change-before-production"
     jwt_algorithm: str = "HS256"
@@ -68,7 +70,7 @@ class Settings(BaseSettings):
     llm_provider: str = "openai_compatible"
     llm_api_base_url: str = "https://api.groq.com/openai/v1"
     llm_api_key: str = ""
-    llm_model: str = "llama-3.1-8b-instant"
+    llm_model: str = "openai/gpt-oss-20b"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"
     vllm_base_url: str = "http://localhost:8001/v1"

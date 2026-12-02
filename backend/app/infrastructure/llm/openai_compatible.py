@@ -9,6 +9,23 @@ import httpx
 from app.infrastructure.llm.base import LLMMessage, LLMProvider, LLMProviderError, LLMResponse
 
 
+def _extract_http_error_detail(raw_body: bytes) -> str:
+    """Parse upstream JSON error messages from OpenAI-compatible APIs safely."""
+    text = raw_body.decode("utf-8", errors="replace").strip()
+    if not text:
+        return ""
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        return text[:300]
+    err = parsed.get("error")
+    if isinstance(err, dict) and err.get("message"):
+        return str(err["message"])
+    if parsed.get("message"):
+        return str(parsed["message"])
+    return text[:300]
+
+
 class OpenAICompatibleLLMProvider(LLMProvider):
     """Adapter for any OpenAI-compatible open-weight model API endpoint."""
 
@@ -78,7 +95,13 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                     headers=self._headers(),
                     json=payload,
                 )
-                response.raise_for_status()
+                if response.is_error:
+                    detail = _extract_http_error_detail(response.content)
+                    raise LLMProviderError(
+                        f"Model API ({response.status_code}): {detail or response.reason_phrase}",
+                        status_code=502 if response.status_code >= 500 else 503,
+                        code="llm_api_error",
+                    )
                 data = response.json()
         except httpx.HTTPError as exc:
             raise LLMProviderError(
@@ -120,7 +143,14 @@ class OpenAICompatibleLLMProvider(LLMProvider):
                     headers=self._headers(),
                     json=payload,
                 ) as response:
-                    response.raise_for_status()
+                    if response.is_error:
+                        raw_body = await response.aread()
+                        detail = _extract_http_error_detail(raw_body)
+                        raise LLMProviderError(
+                            f"Model API ({response.status_code}): {detail or response.reason_phrase}",
+                            status_code=502 if response.status_code >= 500 else 503,
+                            code="llm_api_error",
+                        )
                     async for line in response.aiter_lines():
                         if not line or not line.startswith("data:"):
                             continue
