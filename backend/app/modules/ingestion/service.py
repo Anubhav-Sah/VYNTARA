@@ -8,9 +8,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.database import set_rls_context
+from app.infrastructure.embeddings import EmbeddingProvider
 from app.infrastructure.storage import get_storage_backend
 from app.modules.data_sources.models import DataAsset, DataSource, DataSourceStatus
 from app.modules.datasets.models import Dataset
+from app.modules.documents.service import index_document_chunks
 from app.modules.ingestion.models import IngestionJob, IngestionStatus
 from app.modules.ingestion.parsers import (
     analyze_and_export_parquet,
@@ -22,7 +24,12 @@ from app.modules.ingestion.parsers import (
 logger = logging.getLogger(__name__)
 
 
-def run_ingestion_job(db: Session, job_id: uuid.UUID, organization_id: uuid.UUID) -> IngestionJob:
+def run_ingestion_job(
+    db: Session,
+    job_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    embedding_provider: EmbeddingProvider | None = None,
+) -> IngestionJob:
     """Execute an ingestion job idempotently within tenant RLS context."""
     set_rls_context(db, org_id=organization_id)
     job = db.scalar(
@@ -101,6 +108,13 @@ def run_ingestion_job(db: Session, job_id: uuid.UUID, organization_id: uuid.UUID
 
             text_key = f"orgs/{organization_id}/documents/{asset.id}/extracted.txt"
             storage.save_bytes(text_key, extracted_text.encode("utf-8"))
+            chunk_count = index_document_chunks(
+                db,
+                asset=asset,
+                extracted_text=extracted_text,
+                embedding_provider=embedding_provider,
+            )
+            quality_report["chunk_count"] = chunk_count
             asset.extracted_text_key = text_key
             asset.metadata_json = {
                 **quality_report,

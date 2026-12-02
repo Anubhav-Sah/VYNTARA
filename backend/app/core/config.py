@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     vllm_api_key: str = ""
     llm_timeout_seconds: float = 60.0
 
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dimension: int = 384
+    rag_chunk_size: int = 800
+    rag_chunk_overlap: int = 120
+    rag_top_k: int = 5
+    rag_min_similarity: float = 0.25
+
 
 @lru_cache
 def get_settings() -> Settings:

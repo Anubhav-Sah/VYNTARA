@@ -4,6 +4,7 @@
 - **`20261202_0001`**: Milestone 1 authentication, organizations, memberships, refresh tokens, and PostgreSQL RLS.
 - **`20261202_0002`**: Milestone 2 Centralized Data Hub (`data_sources`, `data_assets`, `ingestion_jobs`, `datasets`) with `FORCE ROW LEVEL SECURITY`.
 - **`20261202_0003`**: Milestone 3 Universal Company Chat (`conversations`, `messages`) with `FORCE ROW LEVEL SECURITY`.
+- **`20261202_0004`**: Milestone 4 Document Intelligence (`document_chunks` with `pgvector` `VECTOR(384)`, HNSW index, and `FORCE ROW LEVEL SECURITY`).
 
 ## Implemented Tables (Milestone 1)
 
@@ -46,8 +47,11 @@
   - When `app.current_org_id` is empty and `app.current_user_id` is set (for listing a user's own organizations), only rows matching `user_id = app.current_user_id` are visible.
   - With neither set, zero rows are accessible.
 
-## Planned Tables (Milestones 4–8)
-`document_chunks` (pgvector dimension matched to chosen embedding model), `analyses`, `analysis_evidence`, `recommendations`, `audit_logs`.
+## Planned Tables (Milestones 5–8)
+`analyses`, `analysis_evidence`, `recommendations`, `audit_logs`.
+
+## Implemented Document Intelligence Table (Milestone 4 — RLS Enforced)
+- **`document_chunks`**: Organization-scoped text chunks (`organization_id`, `data_source_id`, `data_asset_id`, `chunk_index`, `page_number`, `content`, `token_count`, `metadata_json`, `embedding VECTOR(384)` with `ix_document_chunks_embedding_hnsw` cosine index). Dimension is explicitly configured via `EMBEDDING_DIMENSION`.
 
 ## Implemented Chat Tables (Milestone 3 — RLS Enforced)
 - **`conversations`**: Organization-scoped conversations (`organization_id`, `created_by`, `title`, `is_shared`, timestamps).

@@ -40,3 +40,7 @@
 - **Decision**: Abstract LLM inference behind `LLMProvider` (`OpenAICompatibleLLMProvider` for hosted open-weight APIs like Groq/OpenRouter/Together/HF, `OllamaLLMProvider` for local dev, and `VLLMLLMProvider` for self-hosted GPU serving) and persist the user message before opening the `StreamingResponse`, committing the assistant response in a short-lived `SessionLocal()` at stream completion.
 - **Why**: Lets developers run without local GPU/Ollama installation using hosted open-weight model APIs while keeping self-hosted vLLM/Ollama zero-code swaps via `.env`, avoids holding database connections open during slow token generation, and guarantees honest `error` SSE events when an inference server is unreachable.
 
+## TD-011: Explicit Embedding Dimension + Hybrid Semantic/Lexical Reranking
+- **Decision**: Configure `EMBEDDING_DIMENSION=384` explicitly for `BAAI/bge-small-en-v1.5` (used by both the Alembic migration and `SentenceTransformerEmbeddingProvider` validation), skip embedding queries when an organization has 0 indexed chunks, and combine `pgvector` cosine similarity (`0.8`) with keyword overlap (`0.2`) plus a `rag_min_similarity` threshold.
+- **Why**: Prevents silent vector-dimension mismatches across embedding models, keeps non-document chat turns fast without unnecessary model invocations, improves precision on exact domain terms/metrics, and guards against hallucinated citations when evidence is absent.
+

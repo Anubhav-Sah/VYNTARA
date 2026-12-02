@@ -13,9 +13,22 @@ from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import SessionLocal, set_rls_context
+from app.infrastructure.embeddings.base import EmbeddingProvider
 from app.infrastructure.storage.local import LocalStorageBackend
+from app.modules.ingestion import service as ingestion_service
 from app.workers.ingestion_tasks import process_ingestion_job
 from tests.conftest import auth_headers, register_and_login
+
+
+class _FastDummyEmbedder(EmbeddingProvider):
+    model_name = "test/dummy-384"
+    dimension = 384
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [[1.0] + [0.0] * 383 for _ in texts]
+
+    def embed_query(self, query: str) -> list[float]:
+        return [1.0] + [0.0] * 383
 
 
 @pytest.fixture()
@@ -24,6 +37,15 @@ def isolated_ingestion_env(tmp_path: Path, monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "local_storage_path", str(tmp_path))
     monkeypatch.setattr(settings, "ingestion_dispatch_mode", "inline")
+    orig_index = ingestion_service.index_document_chunks
+    dummy_embedder = _FastDummyEmbedder()
+    monkeypatch.setattr(
+        ingestion_service,
+        "index_document_chunks",
+        lambda db, *, asset, extracted_text, embedding_provider=None: orig_index(
+            db, asset=asset, extracted_text=extracted_text, embedding_provider=dummy_embedder
+        ),
+    )
     return tmp_path
 
 

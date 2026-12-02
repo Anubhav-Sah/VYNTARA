@@ -12,6 +12,7 @@ from app.api.dependencies import (
     get_db,
     require_permission,
 )
+from app.infrastructure.embeddings import EmbeddingProvider, get_embedding_provider
 from app.infrastructure.llm import LLMProvider, get_llm_provider
 from app.modules.auth.models import User
 from app.modules.chat import service
@@ -128,6 +129,7 @@ async def post_conversation_message(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     llm_provider: LLMProvider = Depends(get_llm_provider),
+    embedding_provider: EmbeddingProvider = Depends(get_embedding_provider),
 ) -> SendMessageResponse:
     """Send a message and wait for the complete LLM response."""
     conversation, tenant = service.resolve_conversation_tenant(db, conversation_id, current_user)
@@ -137,6 +139,7 @@ async def post_conversation_message(
         tenant=tenant,
         content=payload.content,
         llm_provider=llm_provider,
+        embedding_provider=embedding_provider,
     )
 
 
@@ -147,20 +150,23 @@ async def stream_conversation_message(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     llm_provider: LLMProvider = Depends(get_llm_provider),
+    embedding_provider: EmbeddingProvider = Depends(get_embedding_provider),
 ) -> StreamingResponse:
     """Send a message and stream the assistant response via Server-Sent Events (SSE)."""
     conversation, tenant = service.resolve_conversation_tenant(db, conversation_id, current_user)
-    user_dto, llm_messages, org_id, conv_id, user_id = service.prepare_stream_turn(
+    user_dto, llm_messages, citations, org_id, conv_id, user_id = service.prepare_stream_turn(
         db,
         conversation=conversation,
         tenant=tenant,
         content=payload.content,
+        embedding_provider=embedding_provider,
     )
 
     return StreamingResponse(
         service.stream_assistant_sse(
             user_dto=user_dto,
             llm_messages=llm_messages,
+            citations=citations,
             organization_id=org_id,
             conversation_id=conv_id,
             user_id=user_id,

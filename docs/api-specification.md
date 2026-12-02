@@ -46,7 +46,12 @@ All endpoints are prefixed with `/api/v1`. Protected routes require `Authorizati
 - `POST /api/v1/conversations/{conversation_id}/messages` (`200`) — Send message and persist assistant response (`503` if model server offline).
 - `POST /api/v1/conversations/{conversation_id}/messages/stream` (`200`, `text/event-stream`) — Stream SSE events (`user_message`, `token`, `done`, `error`).
 
-## Planned Endpoint Groups (Milestones 4–8)
+## Document Intelligence / RAG (Milestone 4)
+- `GET /api/v1/organizations/{organization_id}/documents` (`200`) — List unstructured document assets with indexed `chunk_count` and quality metadata.
+- `POST /api/v1/organizations/{organization_id}/documents/search` (`200`) — Semantic `pgvector` search with metadata filters (`data_source_id`, `data_asset_id`, `file_types`) and hybrid reranking.
+- Chat responses (`POST /api/v1/conversations/{id}/messages` and `/messages/stream`) automatically attach grounded `citations` inside `assistant_message.metadata_json.citations` when indexed company documents exist.
+
+## Planned Endpoint Groups (Milestones 5–8)
 - `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2 & 5)
 - `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (Milestone 3)
 - `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestones 4–6)

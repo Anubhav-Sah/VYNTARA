@@ -16,6 +16,17 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m4] - 2026-12-02
+
+### Added
+- Created `document_chunks` PostgreSQL table with `pgvector` (`VECTOR(384)` matched to `BAAI/bge-small-en-v1.5`), HNSW cosine index, and `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0004`.
+- Built replaceable `EmbeddingProvider` interface (`SentenceTransformerEmbeddingProvider` with BGE query instruction support and strict dimension validation).
+- Added overlapping `chunk_document_text` utility preserving PDF `[Page N]` metadata and integrated automatic chunking + vector indexing into `run_ingestion_job`.
+- Implemented tenant-scoped pgvector semantic search with metadata filtering (`data_source_id`, `data_asset_id`, `file_types`), hybrid cosine + lexical reranking, and minimum similarity thresholding.
+- Wired grounded RAG passages, numbered source citations (`metadata_json.citations`), and insufficient-evidence honesty rules into Chat (`/messages` and `/messages/stream`).
+- Updated Next.js Chat UI (`ChatWorkspace.tsx`) to display Evidence & Citations cards with filenames, page numbers, scores, and excerpts.
+- Added RAG evaluation and cross-tenant RLS isolation tests in `backend/tests/test_rag.py`.
+
 ## [1.0.0-m3] - 2026-12-02
 
 ### Added

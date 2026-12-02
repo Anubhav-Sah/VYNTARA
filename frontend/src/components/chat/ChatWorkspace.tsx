@@ -363,24 +363,59 @@ export function ChatWorkspace({ organization }: ChatWorkspaceProps) {
             </div>
           ) : (
             <>
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex ${
-                    msg.role === "user" ? "justify-end" : "justify-start"
-                  }`}
-                >
+              {messages.map((msg) => {
+                const citations = Array.isArray(msg.metadata_json?.citations)
+                  ? msg.metadata_json.citations
+                  : [];
+                return (
                   <div
-                    className={`max-w-2xl whitespace-pre-wrap rounded-xl px-4 py-3 text-sm ${
-                      msg.role === "user"
-                        ? "bg-slate-900 text-white"
-                        : "border border-slate-200 bg-slate-50 text-slate-800"
+                    key={msg.id}
+                    className={`flex ${
+                      msg.role === "user" ? "justify-end" : "justify-start"
                     }`}
                   >
-                    {msg.content}
+                    <div
+                      className={`max-w-2xl rounded-xl px-4 py-3 text-sm ${
+                        msg.role === "user"
+                          ? "whitespace-pre-wrap bg-slate-900 text-white"
+                          : "border border-slate-200 bg-slate-50 text-slate-800"
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                      {msg.role === "assistant" && citations.length > 0 && (
+                        <div className="mt-3 border-t border-slate-200 pt-2.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            Evidence &amp; Citations
+                          </p>
+                          <ul className="mt-1.5 space-y-1.5">
+                            {citations.map((cite) => (
+                              <li
+                                key={`${msg.id}-cite-${cite.index}`}
+                                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-slate-900">
+                                  <span>
+                                    [{cite.index}] {cite.filename}
+                                    {cite.page_number
+                                      ? ` · Page ${cite.page_number}`
+                                      : ""}
+                                  </span>
+                                  <span className="font-mono text-[11px] text-slate-500">
+                                    score {cite.score.toFixed(2)}
+                                  </span>
+                                </div>
+                                <p className="mt-1 line-clamp-2 text-[11px] text-slate-600">
+                                  {cite.excerpt}
+                                </p>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {streamingContent && (
                 <div className="flex justify-start">
                   <div className="max-w-2xl whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800">
