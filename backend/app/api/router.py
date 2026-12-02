@@ -21,6 +21,8 @@ from app.modules.intelligence.router import intelligence_router
 from app.modules.investigations.router import analyses_router, org_investigations_router
 from app.modules.members.router import members_router
 from app.modules.organizations.router import organizations_router
+from app.modules.recommendations.router import recommendations_router
+from app.modules.reports.router import reports_router
 
 api_router = APIRouter()
 api_router.include_router(auth_router)
@@ -34,6 +36,8 @@ api_router.include_router(documents_router)
 api_router.include_router(intelligence_router)
 api_router.include_router(org_investigations_router)
 api_router.include_router(analyses_router)
+api_router.include_router(recommendations_router)
+api_router.include_router(reports_router)
 api_router.include_router(org_conversations_router)
 api_router.include_router(conversations_router)
 api_router.include_router(llm_router)

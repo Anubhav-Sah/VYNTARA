@@ -16,6 +16,8 @@ from app.modules.ingestion.models import IngestionJob  # noqa: F401
 from app.modules.investigations.models import Analysis, AnalysisEvidence  # noqa: F401
 from app.modules.members.models import OrganizationMember  # noqa: F401
 from app.modules.organizations.models import Organization  # noqa: F401
+from app.modules.recommendations.models import Recommendation  # noqa: F401
+from app.modules.reports.models import Report  # noqa: F401
 
 config = context.config
 

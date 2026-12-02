@@ -16,6 +16,16 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m7] - 2026-12-02
+
+### Added
+- Created `recommendations` and `reports` PostgreSQL tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0006`.
+- Built evidence-based Recommendation Engine (`recommendations/service.py`) generating prioritized actions grounded in completed investigations (problem, action, rationale, supporting evidence, conservative estimable benefit or explicit omission, risks, KPI measurement, and status tracking).
+- Built Markdown Report Generator (`reports/service.py`) compiling investigation findings, hypotheses, recommendations, and limitations into persisted downloadable reports.
+- Added `/api/v1/analyses/{id}/recommendations`, `/api/v1/recommendations/*`, and `/api/v1/reports/*` endpoints.
+- Built Next.js `/recommendations` and `/reports` pages and updated navigation.
+- Added tests for evidence grounding, insufficient-data rejection, status transitions, report generation, RBAC, and cross-tenant RLS isolation.
+
 ## [1.0.0-m6] - 2026-12-02
 
 ### Added

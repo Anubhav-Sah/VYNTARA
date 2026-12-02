@@ -11,8 +11,8 @@
 | Milestone 4 | Document Intelligence (RAG) | `1.0.0-m4` | Completed |
 | Milestone 5 | Structured Data Intelligence | `1.0.0-m5` | Completed |
 | Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Completed |
-| Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Next |
-| Milestone 8 | External Integrations | `1.0.0-m8` | Pending |
+| Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Completed |
+| Milestone 8 | External Integrations | `1.0.0-m8` | Next |
 | Milestone 9 | Production Readiness & Release | `1.0.0` | Pending |
 
 ## Completed Tasks (Milestone 0 — `1.0.0-m0`)
@@ -54,3 +54,8 @@
 - Created `analyses` and `analysis_evidence` tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0005`.
 - Built deterministic trend, anomaly, and segment analyzer (`investigations/analyzer.py`) plus hypothesis evaluator with supporting/contradicting evidence and correlation-vs-causation guards.
 - Exposed `/investigate`, `/analyze`, `/analyses`, and `/analyses/{id}/evidence`, wired Path C into Chat, and built the Next.js `/investigations` page.
+
+## Completed Tasks (Milestone 7 — `1.0.0-m7`)
+- Created `recommendations` and `reports` tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0006`.
+- Built evidence-backed recommendation generator, status lifecycle, and Markdown report compiler.
+- Added `/api/v1/analyses/{id}/recommendations`, `/api/v1/recommendations/*`, `/api/v1/reports/*`, and Next.js `/recommendations` & `/reports` pages.

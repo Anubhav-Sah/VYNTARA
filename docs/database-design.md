@@ -6,6 +6,7 @@
 - **`20261202_0003`**: Milestone 3 Universal Company Chat (`conversations`, `messages`) with `FORCE ROW LEVEL SECURITY`.
 - **`20261202_0004`**: Milestone 4 Document Intelligence (`document_chunks` with `pgvector` `VECTOR(384)`, HNSW index, and `FORCE ROW LEVEL SECURITY`).
 - **`20261202_0005`**: Milestone 6 Root-Cause Investigations (`analyses`, `analysis_evidence`) with `FORCE ROW LEVEL SECURITY`.
+- **`20261202_0006`**: Milestone 7 Recommendations & Reports (`recommendations`, `reports`) with `FORCE ROW LEVEL SECURITY`.
 
 ## Implemented Tables (Milestone 1)
 
@@ -48,8 +49,12 @@
   - When `app.current_org_id` is empty and `app.current_user_id` is set (for listing a user's own organizations), only rows matching `user_id = app.current_user_id` are visible.
   - With neither set, zero rows are accessible.
 
-## Planned Tables (Milestones 7–8)
-`recommendations`, `audit_logs`.
+## Planned Tables (Milestones 8–9)
+`audit_logs`.
+
+## Implemented Recommendations & Reports Tables (Milestone 7 — RLS Enforced)
+- **`recommendations`**: Actionable recommendations linked to `analyses` (`problem_identified`, `recommended_action`, `rationale`, `supporting_evidence`, `expected_benefit`, `priority`, `potential_risks`, `success_measurement`, `status`).
+- **`reports`**: Generated Markdown executive and investigation reports (`title`, `report_type`, `content_markdown`, `summary_json`).
 
 ## Implemented Investigation Tables (Milestone 6 — RLS Enforced)
 - **`analyses`**: Organization-scoped persisted root-cause and diagnostic investigations (`analysis_type`, `question`, `metric_name`, `status`, `summary`, `findings_json`, `limitations_json`, optional `conversation_id`).

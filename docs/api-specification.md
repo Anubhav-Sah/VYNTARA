@@ -62,7 +62,15 @@ All endpoints are prefixed with `/api/v1`. Protected routes require `Authorizati
 - `GET /api/v1/analyses/{analysis_id}` (`200`) — Retrieve detailed investigation findings and evidence records.
 - `GET /api/v1/analyses/{analysis_id}/evidence` (`200`) — Retrieve evidence records for an analysis.
 
-## Planned Endpoint Groups (Milestones 7–8)
+## Recommendations & Reports (Milestone 7)
+- `POST /api/v1/analyses/{analysis_id}/recommendations` (`201`) — Generate and persist evidence-backed recommendations from a completed analysis.
+- `GET /api/v1/recommendations?organization_id=...` (`200`) — List recommendations for the organization.
+- `GET /api/v1/recommendations/{recommendation_id}` (`200`) — Retrieve recommendation details.
+- `PATCH /api/v1/recommendations/{recommendation_id}` (`200`) — Update recommendation tracking status.
+- `POST /api/v1/reports` (`201`) — Compile and persist a Markdown report (requires `reports:generate`).
+- `GET /api/v1/reports?organization_id=...` (`200`) and `GET /api/v1/reports/{report_id}` (`200`) — List and fetch reports.
+
+## Planned Endpoint Groups (Milestone 8)
 - `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2 & 5)
 - `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (Milestone 3)
 - `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestones 4–6)
