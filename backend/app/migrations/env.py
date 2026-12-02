@@ -8,6 +8,7 @@ from sqlalchemy import engine_from_config, pool
 from app.core.config import get_settings
 from app.core.database import Base
 from app.modules.auth.models import RefreshToken, User  # noqa: F401
+from app.modules.chat.models import Conversation, Message  # noqa: F401
 from app.modules.data_sources.models import DataAsset, DataSource  # noqa: F401
 from app.modules.datasets.models import Dataset  # noqa: F401
 from app.modules.ingestion.models import IngestionJob  # noqa: F401

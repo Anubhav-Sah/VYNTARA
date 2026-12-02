@@ -3,6 +3,7 @@
 ## Applied Migrations
 - **`20261202_0001`**: Milestone 1 authentication, organizations, memberships, refresh tokens, and PostgreSQL RLS.
 - **`20261202_0002`**: Milestone 2 Centralized Data Hub (`data_sources`, `data_assets`, `ingestion_jobs`, `datasets`) with `FORCE ROW LEVEL SECURITY`.
+- **`20261202_0003`**: Milestone 3 Universal Company Chat (`conversations`, `messages`) with `FORCE ROW LEVEL SECURITY`.
 
 ## Implemented Tables (Milestone 1)
 
@@ -45,8 +46,12 @@
   - When `app.current_org_id` is empty and `app.current_user_id` is set (for listing a user's own organizations), only rows matching `user_id = app.current_user_id` are visible.
   - With neither set, zero rows are accessible.
 
-## Planned Tables (Milestones 3–8)
-`document_chunks` (pgvector dimension matched to chosen embedding model), `conversations`, `messages`, `analyses`, `analysis_evidence`, `recommendations`, `audit_logs`.
+## Planned Tables (Milestones 4–8)
+`document_chunks` (pgvector dimension matched to chosen embedding model), `analyses`, `analysis_evidence`, `recommendations`, `audit_logs`.
+
+## Implemented Chat Tables (Milestone 3 — RLS Enforced)
+- **`conversations`**: Organization-scoped conversations (`organization_id`, `created_by`, `title`, `is_shared`, timestamps).
+- **`messages`**: Persisted turn history (`organization_id`, `conversation_id`, `user_id`, `role`, `content`, `metadata_json`, timestamps).
 
 ## Implemented Data Hub Tables (Milestone 2 — RLS Enforced)
 - **`data_sources`**: Organization-scoped file upload or external connector sources (`source_type`, `status`, `config_json`, `last_synced_at`).

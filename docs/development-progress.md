@@ -7,8 +7,8 @@
 | Milestone 0 | Project Foundation | `1.0.0-m0` | Completed |
 | Milestone 1 | Authentication & Multi-Tenancy | `1.0.0-m1` | Completed |
 | Milestone 2 | Centralized Data Hub | `1.0.0-m2` | Completed |
-| Milestone 3 | Chat Foundation | `1.0.0-m3` | Next |
-| Milestone 4 | Document Intelligence (RAG) | `1.0.0-m4` | Pending |
+| Milestone 3 | Chat Foundation | `1.0.0-m3` | Completed |
+| Milestone 4 | Document Intelligence (RAG) | `1.0.0-m4` | Next |
 | Milestone 5 | Structured Data Intelligence | `1.0.0-m5` | Pending |
 | Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Pending |
 | Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Pending |
@@ -32,3 +32,9 @@
 - Implemented Celery + Redis ingestion worker (`app/workers/ingestion_tasks.py`) and parsers for CSV, Excel (`openpyxl`), PDF (`pymupdf`), DOCX (`python-docx`), and TXT.
 - Implemented versioned Parquet export (`pyarrow`), schema detection, data quality reporting, and bounded Parquet preview endpoints.
 - Built `/data-hub` frontend page and verified 15/15 backend pytest tests plus frontend typecheck/lint/build.
+
+## Completed Tasks (Milestone 3 — `1.0.0-m3`)
+- Created `conversations` and `messages` tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0003`.
+- Implemented replaceable `LLMProvider` adapters (`OllamaLLMProvider`, `VLLMLLMProvider`).
+- Built `ConversationContextBuilder`, conversation CRUD/sharing, message persistence, and SSE streaming endpoints.
+- Built Next.js `/chat` workspace with conversation sidebar, streaming token display, and model status indicator.

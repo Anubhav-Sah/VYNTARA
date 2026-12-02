@@ -35,7 +35,18 @@ All endpoints are prefixed with `/api/v1`. Protected routes require `Authorizati
 - `GET /api/v1/datasets/{dataset_id}/schema` (`200`) — Inspect column schema (`columns`) and `quality_report`.
 - `GET /api/v1/datasets/{dataset_id}/preview?limit=25` (`200`) — Read bounded rows (`1..100`) from versioned private Parquet storage.
 
-## Planned Endpoint Groups (Milestones 3–8)
+## Universal Company Chat & LLM Status (Milestone 3)
+- `GET /api/v1/llm/status` (`200`) — Reports configured `provider`, `model`, and connectivity status.
+- `POST /api/v1/organizations/{organization_id}/conversations` (`201`) — Create a conversation (`title`, `is_shared`).
+- `GET /api/v1/organizations/{organization_id}/conversations` (`200`) — List user's own and organization-shared conversations.
+- `GET /api/v1/conversations/{conversation_id}` (`200`) — Fetch conversation metadata.
+- `PATCH /api/v1/conversations/{conversation_id}` (`200`) — Rename or toggle `is_shared` (creator or `org:manage`).
+- `DELETE /api/v1/conversations/{conversation_id}` (`204`) — Delete conversation and messages.
+- `GET /api/v1/conversations/{conversation_id}/messages` (`200`) — Retrieve ordered message history.
+- `POST /api/v1/conversations/{conversation_id}/messages` (`200`) — Send message and persist assistant response (`503` if model server offline).
+- `POST /api/v1/conversations/{conversation_id}/messages/stream` (`200`, `text/event-stream`) — Stream SSE events (`user_message`, `token`, `done`, `error`).
+
+## Planned Endpoint Groups (Milestones 4–8)
 - `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2 & 5)
 - `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (Milestone 3)
 - `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestones 4–6)

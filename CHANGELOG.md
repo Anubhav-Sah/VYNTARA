@@ -16,6 +16,16 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m3] - 2026-12-02
+
+### Added
+- Created `conversations` and `messages` PostgreSQL tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0003`.
+- Built replaceable LLM adapter interface (`LLMProvider`) with `OllamaLLMProvider` (`/api/chat`) and `VLLMLLMProvider` (OpenAI-compatible `/chat/completions`).
+- Implemented bounded `ConversationContextBuilder` injecting organization Data Hub inventory summary and recent history without duplicating datasets per chat.
+- Added `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (CRUD, sharing toggle, history, sync send, and SSE streaming), and `/api/v1/llm/status`.
+- Built Next.js `/chat` interface with conversation sidebar, create/rename/share/delete controls, live SSE token streaming, and model server health badge.
+- Added integration and unit tests covering conversation CRUD, SSE streaming, LLM offline error handling, sharing, RLS isolation, and Ollama/vLLM adapters.
+
 ## [1.0.0-m2] - 2026-12-02
 
 ### Added

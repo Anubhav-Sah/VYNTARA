@@ -15,6 +15,7 @@ interface AppShellProps {
 
 const NAV_ITEMS = [
   { href: "/overview", label: "Overview" },
+  { href: "/chat", label: "AI Chat" },
   { href: "/data-hub", label: "Data Hub" },
   { href: "/team", label: "Team Members" },
 ];

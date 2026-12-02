@@ -65,6 +65,14 @@ class Settings(BaseSettings):
     local_storage_path: str = "./storage"
     max_upload_size_mb: int = 50
 
+    llm_provider: str = "ollama"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.1:8b"
+    vllm_base_url: str = "http://localhost:8001/v1"
+    vllm_model: str = "meta-llama/Llama-3.1-8B-Instruct"
+    vllm_api_key: str = ""
+    llm_timeout_seconds: float = 60.0
+
 
 @lru_cache
 def get_settings() -> Settings:

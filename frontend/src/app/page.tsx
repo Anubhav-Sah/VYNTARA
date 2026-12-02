@@ -5,8 +5,8 @@ const MILESTONE_STATUS = [
   { id: "M0", name: "Project Foundation", state: "Completed" },
   { id: "M1", name: "Authentication & Multi-Tenancy", state: "Completed" },
   { id: "M2", name: "Centralized Data Hub", state: "Completed" },
-  { id: "M3", name: "Universal Chat Foundation", state: "Next" },
-  { id: "M4", name: "Document Intelligence (RAG)", state: "Planned" },
+  { id: "M3", name: "Universal Chat Foundation", state: "Completed" },
+  { id: "M4", name: "Document Intelligence (RAG)", state: "Next" },
   { id: "M5", name: "Structured Data Analytics", state: "Planned" },
 ];
 
