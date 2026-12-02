@@ -37,6 +37,6 @@
 - **Why**: Production and full-stack dev run ingestion out-of-process in Celery workers without blocking FastAPI, while tests and minimal local setups can still execute the exact same `run_ingestion_job` pipeline deterministically. Also calls `db.expire_all()` after cross-session inline execution so SQLAlchemy identity maps do not serve stale `queued` objects.
 
 ## TD-010: Replaceable `LLMProvider` Adapter & Decoupled SSE DB Sessions
-- **Decision**: Abstract LLM inference behind `LLMProvider` (`OllamaLLMProvider` for local dev, `VLLMLLMProvider` for OpenAI-compatible GPU serving) and persist the user message before opening the `StreamingResponse`, committing the assistant response in a short-lived `SessionLocal()` at stream completion.
-- **Why**: Prevents model vendor/server lock-in, avoids holding database connections open during slow token generation, and guarantees honest `error` SSE events when an inference server is unreachable.
+- **Decision**: Abstract LLM inference behind `LLMProvider` (`OpenAICompatibleLLMProvider` for hosted open-weight APIs like Groq/OpenRouter/Together/HF, `OllamaLLMProvider` for local dev, and `VLLMLLMProvider` for self-hosted GPU serving) and persist the user message before opening the `StreamingResponse`, committing the assistant response in a short-lived `SessionLocal()` at stream completion.
+- **Why**: Lets developers run without local GPU/Ollama installation using hosted open-weight model APIs while keeping self-hosted vLLM/Ollama zero-code swaps via `.env`, avoids holding database connections open during slow token generation, and guarantees honest `error` SSE events when an inference server is unreachable.
 

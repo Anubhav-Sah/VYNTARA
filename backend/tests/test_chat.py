@@ -15,6 +15,7 @@ from app.infrastructure.llm import (
     LLMProviderError,
     LLMResponse,
     OllamaLLMProvider,
+    OpenAICompatibleLLMProvider,
     VLLMLLMProvider,
     get_llm_provider,
 )
@@ -258,7 +259,7 @@ async def test_ollama_and_vllm_adapters_parse_responses(monkeypatch) -> None:
         return httpx.Response(200, json={"models": []})
 
     def _mock_vllm(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/v1/chat/completions":
+        if request.url.path.endswith("/chat/completions"):
             body = json.loads(request.content.decode())
             if body.get("stream"):
                 sse = (
@@ -313,3 +314,27 @@ async def test_ollama_and_vllm_adapters_parse_responses(monkeypatch) -> None:
     assert res_v.content == "Hello from vLLM"
     chunks_v = [c async for c in vllm.stream(msgs)]
     assert "".join(chunks_v) == "Hi vLLM"
+
+    # Hosted OpenAI-compatible open-weight API requires API key when configured
+    missing_key_api = OpenAICompatibleLLMProvider(
+        base_url="https://api.groq.com/openai/v1",
+        model="llama-3.1-8b-instant",
+        api_key="",
+        require_api_key=True,
+    )
+    ok, detail = await missing_key_api.health_check()
+    assert ok is False and detail == "missing_api_key"
+    with pytest.raises(LLMProviderError):
+        await missing_key_api.generate(msgs)
+
+    hosted_api = OpenAICompatibleLLMProvider(
+        base_url="https://api.groq.com/openai/v1",
+        model="llama-3.1-8b-instant",
+        api_key="test-key",
+        require_api_key=True,
+    )
+    ok_hosted, _ = await hosted_api.health_check()
+    assert ok_hosted is True
+    res_h = await hosted_api.generate(msgs)
+    assert res_h.provider == "openai_compatible"
+    assert res_h.content == "Hello from vLLM"

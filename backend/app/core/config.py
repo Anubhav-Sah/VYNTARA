@@ -65,7 +65,10 @@ class Settings(BaseSettings):
     local_storage_path: str = "./storage"
     max_upload_size_mb: int = 50
 
-    llm_provider: str = "ollama"
+    llm_provider: str = "openai_compatible"
+    llm_api_base_url: str = "https://api.groq.com/openai/v1"
+    llm_api_key: str = ""
+    llm_model: str = "llama-3.1-8b-instant"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"
     vllm_base_url: str = "http://localhost:8001/v1"
