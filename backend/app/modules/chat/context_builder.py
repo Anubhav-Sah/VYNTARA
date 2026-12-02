@@ -99,6 +99,20 @@ def format_analytics_evidence(
     return ""
 
 
+def format_investigation_evidence(investigation: dict | None) -> str:
+    """Format empirical root-cause findings for grounded chat explanation."""
+    if not investigation:
+        return ""
+    return (
+        "\n\nVerified Root-Cause Investigation Findings:\n"
+        f"{json.dumps(investigation, default=str)}\n\n"
+        "Root-cause communication rules:\n"
+        "- Separate verified numerical observations from candidate hypotheses.\n"
+        "- Present both supporting and contradicting evidence and evidence strength.\n"
+        "- Never state correlation as confirmed causation; highlight limitations honestly."
+    )
+
+
 def build_conversation_context(
     db: Session,
     *,
@@ -109,6 +123,7 @@ def build_conversation_context(
     has_indexed_docs: bool = False,
     analytics: dict | None = None,
     analytics_error: str | None = None,
+    investigation: dict | None = None,
 ) -> list[LLMMessage]:
     """Assemble system instructions, org inventory, RAG/SQL evidence, and chat history."""
     datasets = db.scalars(
@@ -141,6 +156,7 @@ def build_conversation_context(
 
     rag_section = format_rag_evidence(retrieved_chunks, has_indexed_docs=has_indexed_docs)
     sql_section = format_analytics_evidence(analytics, analytics_error=analytics_error)
+    inv_section = format_investigation_evidence(investigation)
 
     system_prompt = (
         f"You are Vyntara, the Enterprise Intelligence Assistant for '{organization.name}'.\n"
@@ -148,9 +164,10 @@ def build_conversation_context(
         "1. Never fabricate company numbers, SQL outputs, or document citations.\n"
         "2. Distinguish verified observations from hypotheses and clearly state limitations "
         "when evidence is unavailable.\n"
-        "3. Both Document RAG and read-only DuckDB Structured Analytics are active for indexed company data.\n\n"
+        "3. Document RAG, read-only DuckDB SQL Analytics, and Root-Cause Investigation are active.\n\n"
         "Organization Data Hub inventory:\n"
         + "\n".join(inventory_lines)
+        + inv_section
         + sql_section
         + rag_section
     )

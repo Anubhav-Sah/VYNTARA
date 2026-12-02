@@ -16,6 +16,16 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m6] - 2026-12-02
+
+### Added
+- Created `analyses` and `analysis_evidence` PostgreSQL tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0005`.
+- Built deterministic Root-Cause Investigation Engine (`investigations/analyzer.py`, `investigations/service.py`) performing metric/dataset identification, period-over-period trend comparison, statistical anomaly detection, multi-dimensional segmentation, RAG cross-referencing, and empirical hypothesis evaluation with supporting vs. contradicting evidence, evidence strength, correlation-vs-causation guards, and missing-data reporting.
+- Added `/api/v1/organizations/{id}/investigate`, `/analyze`, `/analyses`, `/api/v1/analyses/{id}`, and `/api/v1/analyses/{id}/evidence`.
+- Integrated Path C (`QueryIntent.INVESTIGATION`) into `classifier.py`, `orchestrator.py`, and Chat UI.
+- Built Next.js `/investigations` workspace displaying historical analyses, deltas, hypotheses, evidence strength, contradictions, limitations, and segment breakdowns.
+- Added integration tests for root-cause accuracy, insufficient-data handling, Chat Path C, RBAC, and cross-tenant RLS isolation.
+
 ## [1.0.0-m5] - 2026-12-02
 
 ### Added

@@ -55,7 +55,14 @@ All endpoints are prefixed with `/api/v1`. Protected routes require `Authorizati
 - `POST /api/v1/organizations/{organization_id}/query` (`200`) — Routes natural-language questions across read-only DuckDB SQL analytics and/or Document RAG, returning `{ intent, answer, analytics, citations, warnings }`.
 - Universal Company Chat (`/conversations/{id}/messages` and `/messages/stream`) automatically executes read-only DuckDB SQL for structured/mixed questions and persists `analytics` (`executed_sql`, `columns`, `rows`, `chart_spec`, `datasets_used`) inside `assistant_message.metadata_json`.
 
-## Planned Endpoint Groups (Milestones 6–8)
+## Root-Cause Investigations (Milestone 6)
+- `POST /api/v1/organizations/{organization_id}/investigate` (`201`) — Run full root-cause investigation and persist `Analysis` + `AnalysisEvidence`.
+- `POST /api/v1/organizations/{organization_id}/analyze` (`201`) — Run diagnostic analysis.
+- `GET /api/v1/organizations/{organization_id}/analyses` (`200`) — List past investigations for the organization.
+- `GET /api/v1/analyses/{analysis_id}` (`200`) — Retrieve detailed investigation findings and evidence records.
+- `GET /api/v1/analyses/{analysis_id}/evidence` (`200`) — Retrieve evidence records for an analysis.
+
+## Planned Endpoint Groups (Milestones 7–8)
 - `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2 & 5)
 - `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (Milestone 3)
 - `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestones 4–6)

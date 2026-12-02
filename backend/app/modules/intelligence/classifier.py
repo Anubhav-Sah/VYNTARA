@@ -9,12 +9,21 @@ class QueryIntent(str, Enum):
 
     DOCUMENT = "document"
     STRUCTURED = "structured"
+    INVESTIGATION = "investigation"
     MIXED = "mixed"
     GENERAL = "general"
 
 
 _GREETING_RE = re.compile(
     r"^\s*(hi|hello|hey|thanks|thank you|good morning|good evening)[!.\s]*$", re.I
+)
+
+_INVESTIGATION_PATTERN = re.compile(
+    r"\b("
+    r"root[- ]cause|investigate|investigation|what caused|"
+    r"why\s+(?:did|has|have|is|are)\s+.*?\b(?:decreas\w*|drop\w*|declin\w*|fall\w*|dip\w*|churn\w*|down|spike\w*|increas\w*)"
+    r")\b",
+    re.I,
 )
 
 _STRUCTURED_PATTERN = re.compile(
@@ -47,6 +56,9 @@ def classify_query_intent(
     clean = query.strip()
     if _GREETING_RE.match(clean) or (not has_datasets and not has_documents):
         return QueryIntent.GENERAL
+
+    if has_datasets and _INVESTIGATION_PATTERN.search(clean):
+        return QueryIntent.INVESTIGATION
 
     wants_structured = bool(_STRUCTURED_PATTERN.search(clean)) or "%" in clean
     wants_document = bool(_DOCUMENT_PATTERN.search(clean))

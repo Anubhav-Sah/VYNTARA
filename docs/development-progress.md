@@ -10,8 +10,8 @@
 | Milestone 3 | Chat Foundation | `1.0.0-m3` | Completed |
 | Milestone 4 | Document Intelligence (RAG) | `1.0.0-m4` | Completed |
 | Milestone 5 | Structured Data Intelligence | `1.0.0-m5` | Completed |
-| Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Next |
-| Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Pending |
+| Milestone 6 | Root-Cause Investigation | `1.0.0-m6` | Completed |
+| Milestone 7 | Recommendation Engine & Reports | `1.0.0-m7` | Next |
 | Milestone 8 | External Integrations | `1.0.0-m8` | Pending |
 | Milestone 9 | Production Readiness & Release | `1.0.0` | Pending |
 
@@ -49,3 +49,8 @@
 - Built isolated in-memory DuckDB executor with external-access lockdown, memory/timeout limits, non-finite normalization, and chart spec inference.
 - Built NL2SQL with single-turn repair, `QueryIntent` classifier, AI orchestrator (`document | structured | mixed | general`), and `POST /api/v1/organizations/{id}/query`.
 - Rendered verified result tables, executed SQL provenance, and SVG bar/line charts (`AnalyticsChart`) in `/chat`.
+
+## Completed Tasks (Milestone 6 — `1.0.0-m6`)
+- Created `analyses` and `analysis_evidence` tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0005`.
+- Built deterministic trend, anomaly, and segment analyzer (`investigations/analyzer.py`) plus hypothesis evaluator with supporting/contradicting evidence and correlation-vs-causation guards.
+- Exposed `/investigate`, `/analyze`, `/analyses`, and `/analyses/{id}/evidence`, wired Path C into Chat, and built the Next.js `/investigations` page.

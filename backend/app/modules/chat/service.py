@@ -149,6 +149,8 @@ async def _persist_user_turn(
         question=content,
         llm_provider=llm_provider,
         embedding_provider=embedding_provider,
+        tenant=tenant,
+        conversation_id=conversation.id,
     )
 
     llm_messages = build_conversation_context(
@@ -160,6 +162,7 @@ async def _persist_user_turn(
         has_indexed_docs=evidence.has_indexed_docs,
         analytics=evidence.analytics,
         analytics_error=evidence.analytics_error,
+        investigation=evidence.investigation,
     )
 
     user_msg = Message(
@@ -183,6 +186,7 @@ async def _persist_user_turn(
         "intent": evidence.intent.value,
         "citations": evidence.citations,
         "analytics": evidence.analytics,
+        "investigation": evidence.investigation,
     }
     if evidence.analytics_error:
         assistant_extra_meta["analytics_error"] = evidence.analytics_error

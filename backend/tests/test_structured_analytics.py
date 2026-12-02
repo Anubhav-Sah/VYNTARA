@@ -129,9 +129,15 @@ def test_query_classifier_routes_intents() -> None:
     )
     assert (
         classify_query_intent(
-            "Why did revenue decrease according to the Q4 report?", has_datasets=True, has_documents=True
+            "Compare revenue and summarize what the Q4 report says", has_datasets=True, has_documents=True
         )
         == QueryIntent.MIXED
+    )
+    assert (
+        classify_query_intent(
+            "Why did revenue decrease in October?", has_datasets=True, has_documents=True
+        )
+        == QueryIntent.INVESTIGATION
     )
     assert classify_query_intent("Hello!", has_datasets=True, has_documents=True) == QueryIntent.GENERAL
 

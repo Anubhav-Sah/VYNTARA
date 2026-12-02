@@ -1,6 +1,6 @@
 {
   "name": "vyntara-frontend",
-  "version": "1.0.0-m5",
+  "version": "1.0.0-m6",
   "private": true,
   "scripts": {
     "dev": "next dev",

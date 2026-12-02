@@ -56,6 +56,15 @@ export interface ChatMessage {
     citations?: CitationReference[];
     analytics?: AnalyticsPayload | null;
     analytics_error?: string;
+    investigation?: {
+      analysis_id: string;
+      metric_name: string | null;
+      status: string;
+      hypotheses?: Array<{
+        title: string;
+        evidence_strength: string;
+      }>;
+    } | null;
     [key: string]: unknown;
   };
   created_at: string;

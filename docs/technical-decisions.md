@@ -47,6 +47,12 @@
 ## TD-012: `sqlglot` AST Validation + Isolated In-Memory Arrow/DuckDB Execution
 - **Decision**: Validate all LLM-proposed SQL via `sqlglot` (`dialect="duckdb"`), execute inside a per-query `:memory:` DuckDB instance pre-loaded via PyArrow from verified tenant Parquet files, and set `enable_external_access = false` + `lock_configuration = true` with a `threading.Timer` interrupt before running SQL.
 - **Why**: Prompting alone cannot stop SQL injection or arbitrary file-read functions (`read_parquet`, `read_csv`, `http_get`). Separating Parquet loading (via `StorageBackend` in Python) from locked-down DuckDB SQL execution guarantees zero filesystem/network access and strict tenant table isolation.
+
+## TD-013: Deterministic Statistical Engine + Empirical Hypothesis Evaluation
+- **Decision**: Compute all period trends, z-score/PoP anomalies, segment deltas, and cross-metric co-movement deterministically via validated DuckDB queries before asking the LLM to summarize findings.
+- **Why**: Guarantees numerical accuracy, forces explicit separation of correlation from causation, preserves contradicting segment evidence, and keeps investigations auditable via persisted `analysis_evidence` rows.
+- **Decision**: Validate all LLM-proposed SQL via `sqlglot` (`dialect="duckdb"`), execute inside a per-query `:memory:` DuckDB instance pre-loaded via PyArrow from verified tenant Parquet files, and set `enable_external_access = false` + `lock_configuration = true` with a `threading.Timer` interrupt before running SQL.
+- **Why**: Prompting alone cannot stop SQL injection or arbitrary file-read functions (`read_parquet`, `read_csv`, `http_get`). Separating Parquet loading (via `StorageBackend` in Python) from locked-down DuckDB SQL execution guarantees zero filesystem/network access and strict tenant table isolation.
 - **Decision**: Configure `EMBEDDING_DIMENSION=384` explicitly for `BAAI/bge-small-en-v1.5` (used by both the Alembic migration and `SentenceTransformerEmbeddingProvider` validation), skip embedding queries when an organization has 0 indexed chunks, and combine `pgvector` cosine similarity (`0.8`) with keyword overlap (`0.2`) plus a `rag_min_similarity` threshold.
 - **Why**: Prevents silent vector-dimension mismatches across embedding models, keeps non-document chat turns fast without unnecessary model invocations, improves precision on exact domain terms/metrics, and guards against hallucinated citations when evidence is absent.
 

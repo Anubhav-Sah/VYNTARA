@@ -5,6 +5,7 @@
 - **`20261202_0002`**: Milestone 2 Centralized Data Hub (`data_sources`, `data_assets`, `ingestion_jobs`, `datasets`) with `FORCE ROW LEVEL SECURITY`.
 - **`20261202_0003`**: Milestone 3 Universal Company Chat (`conversations`, `messages`) with `FORCE ROW LEVEL SECURITY`.
 - **`20261202_0004`**: Milestone 4 Document Intelligence (`document_chunks` with `pgvector` `VECTOR(384)`, HNSW index, and `FORCE ROW LEVEL SECURITY`).
+- **`20261202_0005`**: Milestone 6 Root-Cause Investigations (`analyses`, `analysis_evidence`) with `FORCE ROW LEVEL SECURITY`.
 
 ## Implemented Tables (Milestone 1)
 
@@ -47,8 +48,12 @@
   - When `app.current_org_id` is empty and `app.current_user_id` is set (for listing a user's own organizations), only rows matching `user_id = app.current_user_id` are visible.
   - With neither set, zero rows are accessible.
 
-## Planned Tables (Milestones 5–8)
-`analyses`, `analysis_evidence`, `recommendations`, `audit_logs`.
+## Planned Tables (Milestones 7–8)
+`recommendations`, `audit_logs`.
+
+## Implemented Investigation Tables (Milestone 6 — RLS Enforced)
+- **`analyses`**: Organization-scoped persisted root-cause and diagnostic investigations (`analysis_type`, `question`, `metric_name`, `status`, `summary`, `findings_json`, `limitations_json`, optional `conversation_id`).
+- **`analysis_evidence`**: Verifiable supporting/contradicting SQL, trend, segmentation, anomaly, and document evidence linked to `analyses`.
 
 ## Implemented Document Intelligence Table (Milestone 4 — RLS Enforced)
 - **`document_chunks`**: Organization-scoped text chunks (`organization_id`, `data_source_id`, `data_asset_id`, `chunk_index`, `page_number`, `content`, `token_count`, `metadata_json`, `embedding VECTOR(384)` with `ix_document_chunks_embedding_hnsw` cosine index). Dimension is explicitly configured via `EMBEDDING_DIMENSION`.

@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/overview", label: "Overview" },
   { href: "/chat", label: "AI Chat" },
   { href: "/data-hub", label: "Data Hub" },
+  { href: "/investigations", label: "Investigations" },
   { href: "/team", label: "Team Members" },
 ];
 

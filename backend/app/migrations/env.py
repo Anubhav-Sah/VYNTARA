@@ -13,6 +13,7 @@ from app.modules.data_sources.models import DataAsset, DataSource  # noqa: F401
 from app.modules.datasets.models import Dataset  # noqa: F401
 from app.modules.documents.models import DocumentChunk  # noqa: F401
 from app.modules.ingestion.models import IngestionJob  # noqa: F401
+from app.modules.investigations.models import Analysis, AnalysisEvidence  # noqa: F401
 from app.modules.members.models import OrganizationMember  # noqa: F401
 from app.modules.organizations.models import Organization  # noqa: F401
 

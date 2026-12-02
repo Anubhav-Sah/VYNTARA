@@ -24,8 +24,9 @@ def clean_test_database() -> Generator[None, None, None]:
     with SessionLocal() as db:
         db.execute(
             text(
-                "TRUNCATE TABLE document_chunks, messages, conversations, datasets, ingestion_jobs, "
-                "data_assets, data_sources, refresh_tokens, organization_members, organizations, users CASCADE"
+                "TRUNCATE TABLE analysis_evidence, analyses, document_chunks, messages, conversations, "
+                "datasets, ingestion_jobs, data_assets, data_sources, refresh_tokens, "
+                "organization_members, organizations, users CASCADE"
             )
         )
         db.commit()

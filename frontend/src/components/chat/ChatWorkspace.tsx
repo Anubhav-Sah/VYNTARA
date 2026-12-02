@@ -369,6 +369,7 @@ export function ChatWorkspace({ organization }: ChatWorkspaceProps) {
                   ? msg.metadata_json.citations
                   : [];
                 const analytics = msg.metadata_json?.analytics ?? null;
+                const investigation = msg.metadata_json?.investigation ?? null;
                 return (
                   <div
                     key={msg.id}
@@ -447,6 +448,32 @@ export function ChatWorkspace({ organization }: ChatWorkspaceProps) {
                               {analytics.executed_sql}
                             </pre>
                           </details>
+                        </div>
+                      )}
+
+                      {msg.role === "assistant" && investigation && (
+                        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-900">
+                              Root-Cause Investigation ({investigation.metric_name ?? "Metric"})
+                            </span>
+                            <a
+                              href="/investigations"
+                              className="font-medium text-slate-900 underline"
+                            >
+                              Open Full Report
+                            </a>
+                          </div>
+                          {investigation.hypotheses &&
+                            investigation.hypotheses.length > 0 && (
+                              <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                                {investigation.hypotheses.map((h, i) => (
+                                  <li key={i}>
+                                    {h.title} ({h.evidence_strength} evidence)
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                         </div>
                       )}
 

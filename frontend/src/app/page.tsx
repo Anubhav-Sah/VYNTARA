@@ -8,6 +8,7 @@ const MILESTONE_STATUS = [
   { id: "M3", name: "Universal Chat Foundation", state: "Completed" },
   { id: "M4", name: "Document Intelligence (RAG)", state: "Completed" },
   { id: "M5", name: "Structured Data Analytics", state: "Completed" },
+  { id: "M6", name: "Root-Cause Investigation", state: "Completed" },
 ];
 
 export default function HomePage() {
