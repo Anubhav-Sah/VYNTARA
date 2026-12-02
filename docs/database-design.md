@@ -1,29 +1,55 @@
 # Database Design — Vyntara Enterprise Intelligence Platform (v1.0)
 
-## Status
-- **Milestone 0**: Database engine (`SQLAlchemy 2`), session management (`get_db`), and migration tooling (`Alembic`) are configured. `docker-compose.yml` provisions `pgvector/pgvector:pg16` with `vector` and `pgcrypto` extensions enabled via `infrastructure/docker/init-postgres.sql`.
-- **Milestone 1+**: Domain tables and PostgreSQL Row-Level Security (RLS) policies will be added incrementally via Alembic migrations.
+## Applied Migrations
+- **`20261202_0001`**: Milestone 1 authentication, organizations, memberships, refresh tokens, and PostgreSQL RLS.
+- **`20261202_0002`**: Milestone 2 Centralized Data Hub (`data_sources`, `data_assets`, `ingestion_jobs`, `datasets`) with `FORCE ROW LEVEL SECURITY`.
 
-## Planned Core Entities (Milestone 1+)
-1. `users`
-2. `organizations`
-3. `organization_members`
-4. `data_sources`
-5. `data_assets`
-6. `ingestion_jobs`
-7. `datasets`
-8. `document_chunks` (pgvector embedding dimension matched explicitly to the chosen embedding model)
-9. `conversations`
-10. `messages`
-11. `analyses`
-12. `analysis_evidence`
-13. `recommendations`
-14. `audit_logs`
+## Implemented Tables (Milestone 1)
 
-## Design Standards
-- UUID primary keys across all tenant and domain tables.
-- Explicit `organization_id` foreign keys on all tenant-owned records.
-- `created_at` / `updated_at` UTC timestamps on core tables.
-- PostgreSQL RLS policies enforced using verified session/transaction organization context (`SET LOCAL app.current_org_id = ...`).
-- Analytical tabular data stored in versioned Parquet files and queried read-only via DuckDB (Milestone 2 & 5), separate from transactional PostgreSQL metadata.
+### `users`
+- `id` (`UUID`, PK)
+- `email` (`VARCHAR(320)`, unique, indexed)
+- `full_name` (`VARCHAR(255)`)
+- `password_hash` (`VARCHAR(255)`, Argon2id)
+- `is_active` (`BOOLEAN`, default `true`)
+- `created_at`, `updated_at` (`TIMESTAMPTZ`)
 
+### `organizations`
+- `id` (`UUID`, PK)
+- `name` (`VARCHAR(255)`)
+- `slug` (`VARCHAR(100)`, unique, indexed)
+- `created_at`, `updated_at` (`TIMESTAMPTZ`)
+
+### `organization_members` (RLS Enforced)
+- `id` (`UUID`, PK)
+- `organization_id` (`UUID`, FK → `organizations.id`, `ON DELETE CASCADE`, indexed)
+- `user_id` (`UUID`, FK → `users.id`, `ON DELETE CASCADE`, indexed)
+- `role` (`VARCHAR(32)`: `owner | admin | analyst | member | viewer`)
+- `created_at`, `updated_at` (`TIMESTAMPTZ`)
+- Unique constraint `uq_org_member (organization_id, user_id)`
+
+### `refresh_tokens`
+- `id` (`UUID`, PK)
+- `user_id` (`UUID`, FK → `users.id`, `ON DELETE CASCADE`, indexed)
+- `token_jti` (`VARCHAR(64)`, unique, indexed)
+- `token_hash` (`VARCHAR(64)`, unique — SHA-256 of raw JWT)
+- `expires_at` (`TIMESTAMPTZ`)
+- `revoked_at` (`TIMESTAMPTZ`, nullable)
+- `created_at` (`TIMESTAMPTZ`)
+
+## PostgreSQL Row-Level Security (RLS)
+- Migration `20261202_0001` creates the non-superuser role `vyntara_app` (`NOSUPERUSER NOBYPASSRLS`) and enables `FORCE ROW LEVEL SECURITY` on `organization_members`.
+- Backend requests bind transaction-local variables via `set_rls_context()` (`SET LOCAL ROLE vyntara_app` + `set_config('app.current_org_id', ..., true)` + `set_config('app.current_user_id', ..., true)`).
+- Policy `organization_members_tenant_isolation`:
+  - When `app.current_org_id` is set, only rows matching `organization_id = app.current_org_id` are readable/writable.
+  - When `app.current_org_id` is empty and `app.current_user_id` is set (for listing a user's own organizations), only rows matching `user_id = app.current_user_id` are visible.
+  - With neither set, zero rows are accessible.
+
+## Planned Tables (Milestones 3–8)
+`document_chunks` (pgvector dimension matched to chosen embedding model), `conversations`, `messages`, `analyses`, `analysis_evidence`, `recommendations`, `audit_logs`.
+
+## Implemented Data Hub Tables (Milestone 2 — RLS Enforced)
+- **`data_sources`**: Organization-scoped file upload or external connector sources (`source_type`, `status`, `config_json`, `last_synced_at`).
+- **`data_assets`**: Uploaded/synced file metadata (`original_filename`, `file_type`, `asset_kind`, `file_size_bytes`, `checksum_sha256`, `storage_key`, `extracted_text_key`, `version`, `metadata_json`).
+- **`ingestion_jobs`**: Asynchronous job lifecycle (`queued`, `processing`, `validating`, `indexing`, `completed`, `failed`, `cancelled`), `celery_task_id`, `error_message`, `quality_report`.
+- **`datasets`**: Structured dataset metadata (`table_name`, `version`, `parquet_key`, `row_count`, `column_count`, `schema_json`, `quality_report`).

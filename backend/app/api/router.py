@@ -8,8 +8,20 @@ from pydantic import BaseModel
 from app.api.dependencies import Settings, get_settings
 from app.core.database import check_database_health
 from app.infrastructure.queue.redis_client import check_redis_health
+from app.modules.auth.router import auth_router, users_router
+from app.modules.data_sources.router import data_sources_router, org_data_sources_router
+from app.modules.datasets.router import datasets_router
+from app.modules.members.router import members_router
+from app.modules.organizations.router import organizations_router
 
 api_router = APIRouter()
+api_router.include_router(auth_router)
+api_router.include_router(users_router)
+api_router.include_router(organizations_router)
+api_router.include_router(members_router)
+api_router.include_router(org_data_sources_router)
+api_router.include_router(data_sources_router)
+api_router.include_router(datasets_router)
 
 
 class DependencyStatus(BaseModel):

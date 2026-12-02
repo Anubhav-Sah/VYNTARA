@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
     secret_key: str = "dev-only-change-before-production"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
 
     database_url: str = (
         "postgresql+psycopg://vyntara:vyntara_dev_password@localhost:5432/vyntara"
@@ -54,6 +57,13 @@ class Settings(BaseSettings):
     db_echo: bool = False
 
     redis_url: str = "redis://localhost:6379/0"
+    celery_broker_url: str = "redis://localhost:6379/0"
+    celery_result_backend: str = "redis://localhost:6379/1"
+    ingestion_dispatch_mode: str = "celery"
+
+    storage_backend: str = "local"
+    local_storage_path: str = "./storage"
+    max_upload_size_mb: int = 50
 
 
 @lru_cache

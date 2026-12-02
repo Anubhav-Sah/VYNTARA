@@ -1,22 +1,42 @@
 # API Specification — Vyntara Enterprise Intelligence Platform (v1.0)
 
-## Versioning
-All endpoints are prefixed with `/api/v1`. Breaking changes in future releases will be introduced under `/api/v2` while preserving `/api/v1` stability.
+## Versioning & Auth
+All endpoints are prefixed with `/api/v1`. Protected routes require `Authorization: Bearer <access_token>`.
 
-## Implemented Endpoints (Milestone 0)
+## System Endpoints (Milestone 0)
+- `GET /api/v1/health?strict=false` — Reports service, PostgreSQL, and Redis health (`503` if `strict=true` and degraded).
+- `GET /api/v1/version` — Returns `app_name`, `version`, `release_line`, and `api_version`.
 
-### `GET /api/v1/health`
-- **Query Params**: `strict` (`bool`, default `false`).
-- **Behavior**: Probes PostgreSQL (`SELECT 1`) and Redis (`PING`). Returns overall `status` (`"ok"` or `"degraded"`), platform version metadata, and individual dependency statuses. Returns HTTP `503` when `strict=true` and any dependency is unreachable.
+## Authentication & Users (Milestone 1)
+- `POST /api/v1/auth/register` (`201`) — Register user (`email`, `full_name`, `password` >= 8 chars); returns `{ user, tokens }`.
+- `POST /api/v1/auth/login` (`200`) — Authenticate with email/password; returns `{ user, tokens }`.
+- `POST /api/v1/auth/refresh` (`200`) — Rotate a valid refresh token; detects reuse and revokes active tokens on replay.
+- `POST /api/v1/auth/logout` (`204`) — Revoke the supplied refresh token.
+- `GET /api/v1/users/me` (`200`) — Return the authenticated user profile.
 
-### `GET /api/v1/version`
-- **Behavior**: Returns `app_name`, `version` (from `VERSION`), `release_line` (`"1.0"`), and `api_version` (`"v1"`).
+## Organizations & Members (Milestone 1)
+- `POST /api/v1/organizations` (`201`) — Create organization (`name`, optional `slug`) and assign caller as `owner`.
+- `GET /api/v1/organizations` (`200`) — List organizations the caller belongs to, including `role` and `permissions`.
+- `GET /api/v1/organizations/{organization_id}` (`200`) — Retrieve organization summary (requires membership).
+- `PATCH /api/v1/organizations/{organization_id}` (`200`) — Update organization name (requires `org:manage`).
+- `GET /api/v1/organizations/{organization_id}/members` (`200`) — List organization members (requires membership; RLS-scoped).
+- `POST /api/v1/organizations/{organization_id}/members` (`201`) — Add registered user by `email` and `role` (requires `members:manage`; assigning `owner` requires `owner` role).
+- `PATCH /api/v1/organizations/{organization_id}/members/{member_id}` (`200`) — Update member role (requires `members:manage`; protects last owner).
+- `DELETE /api/v1/organizations/{organization_id}/members/{member_id}` (`204`) — Remove member (requires `members:manage`; protects last owner).
 
-## Planned Endpoint Groups (Milestones 1–8)
-- `/api/v1/auth/*` and `/api/v1/users/me` (Milestone 1)
-- `/api/v1/organizations/*` and members (Milestone 1)
-- `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestone 2 & 5)
+## Centralized Data Hub & Datasets (Milestone 2)
+- `POST /api/v1/organizations/{organization_id}/data-sources` (`201`) — Create a data source (`file_upload` requires `data:upload`; external types require `sources:connect`).
+- `GET /api/v1/organizations/{organization_id}/data-sources` (`200`) — List data sources, asset counts, and `last_synced_at` freshness.
+- `GET /api/v1/organizations/{organization_id}/ingestion-jobs` (`200`) — List recent ingestion jobs and quality reports.
+- `GET /api/v1/data-sources/{data_source_id}` (`200`) — Retrieve source details, uploaded assets, and recent jobs (membership + RLS verified).
+- `DELETE /api/v1/data-sources/{data_source_id}` (`204`) — Delete source and purge its private storage artifacts.
+- `POST /api/v1/data-sources/{data_source_id}/upload` (`201`) — Upload CSV, XLSX, XLS, PDF, DOCX, or TXT; validates extension/size, deduplicates by SHA-256, stores privately, and dispatches Celery ingestion.
+- `GET /api/v1/datasets?organization_id=...` (`200`) — List structured datasets for the organization or user memberships.
+- `GET /api/v1/datasets/{dataset_id}/schema` (`200`) — Inspect column schema (`columns`) and `quality_report`.
+- `GET /api/v1/datasets/{dataset_id}/preview?limit=25` (`200`) — Read bounded rows (`1..100`) from versioned private Parquet storage.
+
+## Planned Endpoint Groups (Milestones 3–8)
+- `/api/v1/organizations/{id}/data-sources`, `/api/v1/data-sources/*`, `/api/v1/datasets/*` (Milestones 2 & 5)
 - `/api/v1/organizations/{id}/conversations`, `/api/v1/conversations/*` (Milestone 3)
-- `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestone 4–6)
+- `/api/v1/organizations/{id}/query`, `analyze`, `investigate`, `/api/v1/analyses/*` (Milestones 4–6)
 - `/api/v1/recommendations/*`, `/api/v1/reports/*` (Milestone 7)
-

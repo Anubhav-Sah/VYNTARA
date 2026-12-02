@@ -16,6 +16,28 @@ The project follows Semantic Versioning (`MAJOR.MINOR.PATCH-milestone`) during i
 
 ---
 
+## [1.0.0-m2] - 2026-12-02
+
+### Added
+- Created `data_sources`, `data_assets`, `ingestion_jobs`, and `datasets` PostgreSQL tables with `FORCE ROW LEVEL SECURITY` via Alembic revision `20261202_0002`.
+- Built private object storage adapter (`StorageBackend`, `LocalStorageBackend`) with path-traversal protection and SHA-256 checksums.
+- Added Celery + Redis background ingestion worker (`app/workers/ingestion_tasks.py`) with configurable `INGESTION_DISPATCH_MODE` (`celery` | `inline`).
+- Implemented CSV and Excel (`openpyxl`) parsing → schema detection + data quality reporting → versioned Parquet export (`pyarrow`).
+- Implemented PDF (`pymupdf`), DOCX (`python-docx`), and TXT text extraction, normalization, and quality checks.
+- Added `/api/v1/organizations/{id}/data-sources`, `/api/v1/organizations/{id}/ingestion-jobs`, `/api/v1/data-sources/*`, and `/api/v1/datasets/*` endpoints.
+- Built Next.js `/data-hub` page for source creation, file uploads, ingestion job monitoring, dataset schema inspection, and tabular Parquet previews.
+- Added integration tests for CSV/Excel/PDF/DOCX ingestion, idempotency, corrupt file resilience, RBAC, and cross-tenant RLS isolation.
+
+## [1.0.0-m1] - 2026-12-02
+
+### Added
+- Implemented `users`, `organizations`, `organization_members`, and `refresh_tokens` PostgreSQL schema via Alembic revision `20261202_0001`.
+- Enabled `FORCE ROW LEVEL SECURITY` on `organization_members` with dedicated `vyntara_app` (`NOBYPASSRLS`) role and transaction-local `app.current_org_id` / `app.current_user_id` session context.
+- Added Argon2id password hashing, JWT access/refresh tokens, refresh token rotation with reuse detection, and logout revocation (`/api/v1/auth/*`, `/api/v1/users/me`).
+- Implemented organization management and RBAC (`owner`, `admin`, `analyst`, `member`, `viewer`) across `/api/v1/organizations/*` and `/api/v1/organizations/{id}/members/*`.
+- Added Next.js `/login`, `/register`, `/overview`, and `/team` pages with organization switcher and automatic token refresh.
+- Added integration tests for auth, RBAC permissions, cross-tenant API blocking, and PostgreSQL RLS enforcement.
+
 ## [1.0.0-m0] - 2026-12-02
 
 ### Added

@@ -1,16 +1,58 @@
-"""SQLAlchemy engine, declarative base, and database session management."""
+"""SQLAlchemy engine, declarative base, database session, and RLS context management."""
 
 from collections.abc import Generator
+from datetime import datetime, timezone
+import uuid
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import DateTime, create_engine, text
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from app.core.config import get_settings
 
 
 class Base(DeclarativeBase):
     """Declarative base class for all ORM models."""
+
+
+class TimestampMixin:
+    """Reusable UTC created/updated timestamp columns."""
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+def set_rls_context(
+    db: Session,
+    *,
+    org_id: uuid.UUID | None = None,
+    user_id: uuid.UUID | None = None,
+    use_app_role: bool = True,
+) -> None:
+    """Bind transaction-local PostgreSQL RLS role and tenant/user session variables.
+
+    All settings use PostgreSQL transaction-local (`is_local=true` / `SET LOCAL`)
+    semantics so connection pooling cannot leak tenant state across requests.
+    """
+    if use_app_role:
+        db.execute(text("SET LOCAL ROLE vyntara_app"))
+    db.execute(
+        text("SELECT set_config('app.current_org_id', :org_id, true)"),
+        {"org_id": str(org_id) if org_id else ""},
+    )
+    db.execute(
+        text("SELECT set_config('app.current_user_id', :user_id, true)"),
+        {"user_id": str(user_id) if user_id else ""},
+    )
 
 
 def create_db_engine(database_url: str | None = None, connect_timeout: int = 5) -> Engine:
